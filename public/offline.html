@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sem conexão — Love &amp; Books</title>
+    <style>
+      :root {
+        --bg: #FBF7F0;
+        --surface: #FFFFFF;
+        --text: #2A2236;
+        --muted: #6B5E7B;
+        --primary: #7C3AED;
+        --accent: #F5C542;
+        --accent-ink: #2A2236;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17131F;
+          --surface: #221C2E;
+          --text: #F3EEFA;
+          --muted: #B6A9C9;
+          --primary: #A78BFA;
+          --accent: #FACC15;
+          --accent-ink: #17131F;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 24px;
+        border-radius: 28px;
+        background: var(--surface);
+        text-align: center;
+        box-shadow: 0 12px 32px rgba(42, 34, 54, 0.12);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 9999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        color: var(--primary);
+      }
+
+      p {
+        margin: 0 0 22px;
+        line-height: 1.5;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      button {
+        min-height: 44px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--primary);
+        color: #FFFFFF;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge" aria-hidden="true">&amp;</div>
+      <h1>Você está offline</h1>
+      <p>
+        Não foi possível conectar agora. Assim que a internet voltar, sua estante
+        do Love &amp; Books estará pronta.
+      </p>
+      <button type="button" onclick="window.location.reload()">
+        Tentar novamente
+      </button>
+    </main>
+  </body>
+</html>

@@ -8,6 +8,7 @@ import type {
   DuoReadingEntry,
   RecommendableWorkOption,
 } from "@/lib/couple/queries";
+import { getOfflineWriteError } from "@/lib/network";
 import { formatProgressLabel } from "@/lib/shelf/constants";
 
 interface DuoReadingsViewProps {
@@ -38,6 +39,12 @@ export function DuoReadingsView({
   async function handleStartDuo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedWorkId) return;
+
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedback(offlineError);
+      return;
+    }
 
     setIsCreating(true);
     setFeedback(null);
@@ -105,6 +112,12 @@ export function DuoReadingsView({
     event.preventDefault();
     const text = (commentByDuo[duoId] ?? "").trim();
     if (!text) return;
+
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedback(offlineError);
+      return;
+    }
 
     setBusyDuoId(duoId);
     setFeedback(null);

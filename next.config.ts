@@ -11,6 +11,30 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "books.google.com",
+      },
+      {
+        protocol: "https",
+        hostname: "books.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.anilist.co",
+      },
+      {
+        protocol: "https",
+        hostname: "img.anili.st",
+      },
+    ],
+  },
   async headers() {
     return [
       {

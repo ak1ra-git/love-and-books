@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { WORK_TYPE_LABELS, type WorkType } from "@/lib/shelf/constants";
 
@@ -19,6 +20,24 @@ const EDITORIAL_GRADIENTS = [
   "from-[#1D3557] to-[#4A7BA7]",
 ];
 
+const OPTIMIZED_REMOTE_HOSTS = new Set([
+  "books.google.com",
+  "books.googleusercontent.com",
+  "lh3.googleusercontent.com",
+  "img.anili.st",
+]);
+
+function isConfiguredRemoteHost(url: string): boolean {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return (
+      OPTIMIZED_REMOTE_HOSTS.has(hostname) || hostname.endsWith(".anilist.co")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function pickGradient(title: string): string {
   let hash = 0;
   for (let i = 0; i < title.length; i++) {
@@ -29,22 +48,26 @@ function pickGradient(title: string): string {
 
 /**
  * Capa em proporção 2:3 com cantos bem arredondados.
+ * Usa `next/image` otimizado para Google Books e AniList (e fallback seguro para URLs manuais).
  * Quando não há imagem externa, exibe uma capa editorial com gradiente literário quente.
  */
 export function WorkCover({ title, author, type, coverUrl }: WorkCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(coverUrl && failedUrl !== coverUrl);
+  const useNextOptimizer = showImage && isConfiguredRemoteHost(coverUrl!);
 
   return (
     <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/70 bg-primary-soft shadow-cozy">
       {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={coverUrl!}
           alt={`Capa de ${title}`}
+          fill
+          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 220px"
           loading="lazy"
+          unoptimized={!useNextOptimizer}
           onError={() => setFailedUrl(coverUrl)}
-          className="h-full w-full object-cover"
+          className="object-cover"
         />
       ) : (
         <div

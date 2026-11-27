@@ -12,6 +12,7 @@ import {
 import type { IScannerControls } from "@zxing/browser";
 import { WorkCover } from "@/components/work-cover";
 import type { ExternalWorkResult } from "@/lib/external/types";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   WORK_TYPE_LABELS,
   WORK_UNIT_META,
@@ -168,6 +169,12 @@ export function IsbnScannerPanel({
     item: ExternalWorkResult,
     status: ShelfStatus
   ) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setLookupError(offlineError);
+      return;
+    }
+
     const key = `${item.source}:${item.externalId}`;
     const selectedType = chosenTypes[key] ?? item.suggestedType;
     setSavingKey(`${key}:${status}`);

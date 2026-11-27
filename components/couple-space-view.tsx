@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { WorkCover } from "@/components/work-cover";
 import type { CoupleOverviewData } from "@/lib/couple/queries";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   calculateProgressPercent,
   formatProgressLabel,
@@ -33,6 +34,12 @@ export function CoupleSpaceView({ data }: CoupleSpaceViewProps) {
       : "Nosso espaço";
 
   async function handleCopyToMyShelf(workId: string, title: string) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedback(offlineError);
+      return;
+    }
+
     setAddingWorkId(workId);
     setFeedback(null);
 
@@ -176,9 +183,19 @@ export function CoupleSpaceView({ data }: CoupleSpaceViewProps) {
               </div>
 
               {partner.items.length === 0 ? (
-                <p className="mt-4 text-sm text-ink-muted">
-                  Nenhuma obra na estante ainda.
-                </p>
+                <div className="mt-4 rounded-2xl bg-bg/60 p-5 text-center">
+                  <p className="text-sm text-ink-muted">
+                    Nenhuma obra na estante de {partner.name} ainda.
+                  </p>
+                  {isMe && (
+                    <Link
+                      href="/explorar"
+                      className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-primary px-4 text-xs font-extrabold text-white shadow-cozy"
+                    >
+                      Adicionar primeira obra
+                    </Link>
+                  )}
+                </div>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   {partner.items.slice(0, 6).map((item) => {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { WorkCover } from "@/components/work-cover";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   calculateProgressPercent,
   formatProgressLabel,
@@ -80,6 +81,12 @@ export function ShelfView({
   }, [items, activeStatus, typeFilter, searchQuery]);
 
   async function handleQuickIncrement(itemId: string) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedbackError(offlineError);
+      return;
+    }
+
     setUpdatingId(itemId);
     setFeedbackError(null);
 
@@ -139,7 +146,7 @@ export function ShelfView({
               type="button"
               onClick={() => setViewMode("grid")}
               aria-pressed={viewMode === "grid"}
-              className={`min-h-9 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+              className={`min-h-11 rounded-xl px-3.5 text-xs font-extrabold transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary text-white"
                   : "text-ink-muted hover:text-ink"
@@ -151,7 +158,7 @@ export function ShelfView({
               type="button"
               onClick={() => setViewMode("list")}
               aria-pressed={viewMode === "list"}
-              className={`min-h-9 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+              className={`min-h-11 rounded-xl px-3.5 text-xs font-extrabold transition-colors ${
                 viewMode === "list"
                   ? "bg-primary text-white"
                   : "text-ink-muted hover:text-ink"
@@ -351,7 +358,7 @@ export function ShelfView({
                     type="button"
                     disabled={isUpdating}
                     onClick={() => void handleQuickIncrement(item.id)}
-                    className="mt-2.5 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-primary-soft px-3 py-1.5 text-xs font-extrabold text-primary transition-transform active:scale-95 disabled:opacity-60"
+                    className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary-soft px-3 py-1.5 text-xs font-extrabold text-primary transition-transform active:scale-95 disabled:opacity-60"
                   >
                     {isUpdating ? "Salvando..." : "+1 rápido"}
                   </button>

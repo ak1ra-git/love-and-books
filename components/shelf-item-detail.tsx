@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WorkCover } from "@/components/work-cover";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   calculateProgressPercent,
   formatProgressLabel,
@@ -84,6 +85,12 @@ export function ShelfItemDetailView({
     item.work.type === "manga" || item.work.type === "manhwa";
 
   async function patchItem(payload: Record<string, unknown>) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return false;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
 

@@ -98,8 +98,16 @@ async function queryGoogleBooks(query: string): Promise<ExternalWorkResult[]> {
     cache: "no-store",
   });
 
+  if (response.status === 429) {
+    throw new Error(
+      "Limite temporário de buscas no Google Books atingido. Aguarde um instante ou cadastre manualmente."
+    );
+  }
+
   if (!response.ok) {
-    throw new Error(`Google Books respondeu com status ${response.status}.`);
+    throw new Error(
+      `Não foi possível consultar o Google Books agora (código ${response.status}). Tente o cadastro manual.`
+    );
   }
 
   const data = (await response.json()) as GoogleBooksResponse;

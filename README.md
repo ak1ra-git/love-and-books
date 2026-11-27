@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Story & Books
 
-## Getting Started
+> *"Nossa estante, nossas histórias."*
 
-First, run the development server:
+Biblioteca digital particular (PWA) feita para casal, com suporte a livros, e-books, mangás e manhwas, usando Next.js (App Router), Tailwind CSS, Drizzle ORM e PostgreSQL na Neon.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Variáveis de ambiente
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copie `.env.example` para `.env.local` e preencha:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `DATABASE_URL`: string de conexão do PostgreSQL na Neon (nunca use `NEXT_PUBLIC_`).
+- `SESSION_SECRET`: segredo aleatório com **pelo menos 32 caracteres** para assinar o cookie `httpOnly` de sessão.
+  - Gere com: `openssl rand -base64 32`
+  - Use um valor **diferente** entre o `.env.local` e as variáveis de ambiente da Vercel.
+- `COUPLE_PIN`: PIN numérico de **6 dígitos** usado pelos scripts `db:seed` e `pin:set`.
+- `GOOGLE_BOOKS_API_KEY` *(opcional)*: aumenta o limite de consultas à API do Google Books.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Configuração inicial e definição do PIN
 
-## Learn More
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Aplique as migrações e crie os perfis iniciais:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+3. Defina ou redefina o PIN de 6 dígitos direto no banco usando a variável `COUPLE_PIN` (nunca passe o PIN como argumento na linha de comando):
+   ```bash
+   # PowerShell:
+   $env:COUPLE_PIN="123456"; npm run pin:set
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   # Bash / macOS / Linux:
+   COUPLE_PIN=123456 npm run pin:set
+   ```
+   > **Importante:** em produção (`NODE_ENV=production`), a tela `/entrar` **não** permite criar PIN aberto no primeiro acesso. Execute `npm run pin:set` contra o banco de produção antes de publicar.
+4. Inicie localmente:
+   ```bash
+   npm run dev
+   ```

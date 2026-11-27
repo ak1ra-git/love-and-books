@@ -15,13 +15,12 @@ if (existsSync(envLocalPath)) {
 import {
   COUPLE_PIN_SETTING_KEY,
   hashPin,
-  validatePinFormat,
+  validateNewPinFormat,
 } from "@/lib/auth/pin";
 import { getDb } from "@/lib/db/client";
 import { appSettings, profiles } from "@/lib/db/schema";
 
-// Troque aqui os nomes dos perfis do casal antes de rodar `npm run db:seed`
-// (ou atualize direto pela tela de Configurações no app).
+// Troque aqui os nomes dos perfis do casal antes de rodar `npm run db:seed`.
 const INITIAL_PROFILES = [
   {
     name: "Mateus",
@@ -52,12 +51,12 @@ async function seed() {
     );
   }
 
-  // Opcional: se COUPLE_PIN estiver definido no ambiente, grava o hash inicial do PIN.
+  // Opcional: se COUPLE_PIN estiver definido no ambiente (6 dígitos), grava o hash inicial do PIN.
   const initialPin = process.env.COUPLE_PIN?.trim();
   if (initialPin) {
-    if (!validatePinFormat(initialPin)) {
+    if (!validateNewPinFormat(initialPin)) {
       throw new Error(
-        "COUPLE_PIN inválido no ambiente: use apenas de 4 a 6 dígitos numéricos."
+        "COUPLE_PIN inválido no ambiente: novos PINs devem ter exatamente 6 dígitos numéricos."
       );
     }
 
@@ -77,7 +76,7 @@ async function seed() {
     }
   } else {
     console.log(
-      "COUPLE_PIN não definido: o PIN do casal poderá ser criado no primeiro acesso em /entrar."
+      "COUPLE_PIN não definido: rode `npm run pin:set` antes de publicar em produção."
     );
   }
 }

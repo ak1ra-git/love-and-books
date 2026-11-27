@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ProfileBadge } from "@/components/profile-badge";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TopSearchBar } from "@/components/top-search-bar";
+import { APP_NAME } from "@/lib/constants";
 
 /**
  * Cabeçalho adaptável:
@@ -17,7 +18,7 @@ export function AppHeader() {
         <Link
           href="/"
           className="inline-flex min-h-11 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
-          aria-label="Story & Books — Início"
+          aria-label={`${APP_NAME} — Início`}
         >
           <BrandLogo />
         </Link>

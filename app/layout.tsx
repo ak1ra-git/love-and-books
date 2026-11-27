@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { SwRegister } from "@/components/sw-register";
 import { ThemeProvider } from "@/components/theme-provider";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -22,17 +23,16 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: {
-    default: "Story & Books",
-    template: "%s · Story & Books",
+    default: APP_NAME,
+    template: `%s · ${APP_NAME}`,
   },
-  description:
-    "Nossa estante, nossas histórias. Biblioteca particular para livros, e-books, mangás e manhwas.",
-  applicationName: "Story & Books",
+  description: `${APP_TAGLINE} Biblioteca particular para livros, e-books, mangás e manhwas.`,
+  applicationName: APP_NAME,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Story & Books",
+    title: APP_NAME,
   },
   icons: {
     icon: [

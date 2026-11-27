@@ -5,6 +5,7 @@ export const SESSION_COOKIE_NAME = "love_books_session";
 
 // 180 dias: o celular do casal permanece conectado sem precisar redigitar o PIN toda semana.
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
+export const MIN_SESSION_SECRET_LENGTH = 32;
 
 export interface SessionPayload {
   profileId: string;
@@ -51,10 +52,23 @@ async function importSigningKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-function getSessionSecret(): string | null {
+export function getSessionSecret(): string | null {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 16) {
+  if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
     return null;
+  }
+  return secret;
+}
+
+/**
+ * Valida `SESSION_SECRET` explicitamente (mínimo 32 caracteres).
+ */
+export function assertValidSessionSecret(): string {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new Error(
+      `SESSION_SECRET ausente ou menor que ${MIN_SESSION_SECRET_LENGTH} caracteres. Gere um com "openssl rand -base64 32" e configure no ambiente.`
+    );
   }
   return secret;
 }
@@ -65,12 +79,7 @@ function getSessionSecret(): string | null {
 export async function signSessionToken(
   input: Omit<SessionPayload, "exp">
 ): Promise<string> {
-  const secret = getSessionSecret();
-  if (!secret) {
-    throw new Error(
-      "SESSION_SECRET não configurada (ou menor que 16 caracteres). Defina-a no .env.local e na Vercel."
-    );
-  }
+  const secret = assertValidSessionSecret();
 
   const payload: SessionPayload = {
     ...input,
@@ -136,7 +145,9 @@ export async function verifySessionToken(
       return null;
     }
 
-    const parsed = JSON.parse(decoder.decode(payloadBytes)) as Partial<SessionPayload>;
+    const parsed = JSON.parse(
+      decoder.decode(payloadBytes)
+    ) as Partial<SessionPayload>;
     if (
       typeof parsed.profileId !== "string" ||
       (parsed.color !== "purple" && parsed.color !== "yellow") ||

@@ -326,9 +326,16 @@ export function IsbnScannerPanel({
       {lookupError && (
         <div
           role="alert"
-          className="rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm font-semibold text-ink"
+          className="flex flex-col items-start gap-2.5 rounded-2xl border border-primary/30 bg-primary-soft px-4 py-3.5 text-sm font-semibold text-ink"
         >
-          {lookupError}
+          <p>{lookupError}</p>
+          <button
+            type="button"
+            onClick={() => onFallbackToManual(normalizeIsbn(isbnInput))}
+            className="min-h-10 rounded-xl bg-primary px-3.5 text-xs font-extrabold text-white"
+          >
+            Cadastrar manualmente
+          </button>
         </div>
       )}
 

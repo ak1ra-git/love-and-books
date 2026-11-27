@@ -3,10 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db/client";
 import { profiles } from "@/lib/db/schema";
-import {
-  SESSION_COOKIE_NAME,
-  verifySessionToken,
-} from "./session-token";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "./session-token";
 
 export interface CurrentProfile {
   id: string;
@@ -16,11 +13,10 @@ export interface CurrentProfile {
 
 /**
  * Lê o cookie `httpOnly` assinado e confirma no banco se o perfil ainda existe.
- * Usa `use cache: private` para funcionar dentro de `<Suspense>` com `cacheComponents: true`.
+ * Não usa `'use cache'` para impedir que dados de um perfil sejam reutilizados
+ * após troca de perfil ou encerramento de sessão no navegador.
  */
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
-  "use cache: private";
-
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(rawToken);

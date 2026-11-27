@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito } from "next/font/google";
+import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { SwRegister } from "@/components/sw-register";
@@ -74,7 +75,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AppHeader />
             <main className="flex-1 px-4 pt-5 pb-4">{children}</main>
           </div>
-          <BottomNav />
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

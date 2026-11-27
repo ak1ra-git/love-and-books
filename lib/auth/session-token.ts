@@ -10,6 +10,7 @@ export const MIN_SESSION_SECRET_LENGTH = 32;
 export interface SessionPayload {
   profileId: string;
   color: "purple" | "yellow";
+  sv: number;
   exp: number;
 }
 
@@ -163,6 +164,8 @@ export async function verifySessionToken(
     return {
       profileId: parsed.profileId,
       color: parsed.color,
+      // Tokens emitidos antes da introdução de `session_version` assumem versão 1.
+      sv: typeof parsed.sv === "number" ? parsed.sv : 1,
       exp: parsed.exp,
     };
   } catch {

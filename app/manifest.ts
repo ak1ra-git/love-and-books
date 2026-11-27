@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
+import { APP_NAME, APP_SHORT_NAME, APP_TAGLINE } from "@/lib/constants";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Story & Books",
-    short_name: "Story&Books",
-    description:
-      "Nossa estante, nossas histórias. Biblioteca particular do casal.",
+    name: APP_NAME,
+    short_name: APP_SHORT_NAME,
+    description: `${APP_TAGLINE} Biblioteca particular do casal.`,
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,21 +1,25 @@
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { pinAttempts } from "@/lib/db/schema";
 import { hashClientIp } from "./pin";
 
-// Limites de proteção contra força bruta:
-// - Por IP: 5 tentativas erradas bloqueiam por 5 minutos.
-// - Global (todo o app): 15 tentativas seguidas bloqueiam por 15 minutos,
-//   protegendo o PIN de 4–6 dígitos mesmo se alguém trocar de IP.
-const IP_MAX_ATTEMPTS = 5;
-const IP_LOCK_SECONDS = 5 * 60;
+// Limites progressivos por IP:
+// - 5 erros -> bloqueia 5 minutos
+// - 10 erros -> bloqueia 15 minutos
+// - 15+ erros -> bloqueia 1 hora (a cada erro/bloco até acertar ou passar 24h)
+const IP_STEP_1_ATTEMPTS = 5;
+const IP_STEP_2_ATTEMPTS = 10;
+const IP_STEP_3_ATTEMPTS = 15;
 
-const GLOBAL_MAX_ATTEMPTS = 15;
-const GLOBAL_LOCK_SECONDS = 15 * 60;
+// Limite global alto (60 erros em 1 hora -> bloqueia novos logins por 1 hora)
+// sem derrubar sessões já autenticadas via cookie.
+const GLOBAL_MAX_ATTEMPTS = 60;
+const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
+const GLOBAL_LOCK_SECONDS = 60 * 60;
 const GLOBAL_KEY = "global";
 
 export type RateLimitStatus =
-  | { allowed: true; remainingAttempts: number }
+  | { allowed: true }
   | { allowed: false; retryAfterSeconds: number };
 
 function buildIpKey(clientIp: string): string {
@@ -23,7 +27,7 @@ function buildIpKey(clientIp: string): string {
 }
 
 /**
- * Verifica antes de validar o PIN se o IP ou o app globalmente estão em período de bloqueio.
+ * Verifica antes de validar o PIN se o IP ou o limite global está em período de bloqueio.
  */
 export async function checkPinRateLimit(
   clientIp: string
@@ -38,7 +42,6 @@ export async function checkPinRateLimit(
     .where(inArray(pinAttempts.key, [ipKey, GLOBAL_KEY]));
 
   let maxRetrySeconds = 0;
-  let ipAttemptsCount = 0;
 
   for (const row of rows) {
     if (row.lockedUntil && row.lockedUntil > now) {
@@ -48,9 +51,6 @@ export async function checkPinRateLimit(
       if (diffSeconds > maxRetrySeconds) {
         maxRetrySeconds = diffSeconds;
       }
-    } else if (row.key === ipKey) {
-      // Se o bloqueio já expirou, o contador será reiniciado na próxima tentativa.
-      ipAttemptsCount = row.lockedUntil ? 0 : row.attempts;
     }
   }
 
@@ -58,25 +58,97 @@ export async function checkPinRateLimit(
     return { allowed: false, retryAfterSeconds: maxRetrySeconds };
   }
 
-  return {
-    allowed: true,
-    remainingAttempts: Math.max(0, IP_MAX_ATTEMPTS - ipAttemptsCount),
-  };
+  return { allowed: true };
 }
 
-async function incrementBucket(
-  key: string,
-  maxAttempts: number,
-  lockSeconds: number
-): Promise<{ attempts: number; lockedUntil: Date | null }> {
+async function incrementIpBucket(
+  ipKey: string
+): Promise<{ attempts: number; lockSeconds: number | null }> {
   const db = getDb();
   const now = new Date();
 
-  // Incrementa atomicamente no Postgres; se havia um bloqueio já expirado, recomeça em 1.
+  // Se o último erro deste IP foi há mais de 24h e não há bloqueio ativo, reinicia a contagem.
   const [updated] = await db
     .insert(pinAttempts)
     .values({
-      key,
+      key: ipKey,
+      attempts: 1,
+      lockedUntil: null,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: pinAttempts.key,
+      set: {
+        attempts: sql`CASE
+          WHEN ${pinAttempts.updatedAt} < NOW() - INTERVAL '24 hours' THEN 1
+          ELSE ${pinAttempts.attempts} + 1
+        END`,
+        lockedUntil: sql`CASE
+          WHEN (
+            CASE
+              WHEN ${pinAttempts.updatedAt} < NOW() - INTERVAL '24 hours' THEN 1
+              ELSE ${pinAttempts.attempts} + 1
+            END
+          ) >= ${IP_STEP_3_ATTEMPTS} THEN NOW() + INTERVAL '1 hour'
+          WHEN (
+            CASE
+              WHEN ${pinAttempts.updatedAt} < NOW() - INTERVAL '24 hours' THEN 1
+              ELSE ${pinAttempts.attempts} + 1
+            END
+          ) = ${IP_STEP_2_ATTEMPTS} THEN NOW() + INTERVAL '15 minutes'
+          WHEN (
+            CASE
+              WHEN ${pinAttempts.updatedAt} < NOW() - INTERVAL '24 hours' THEN 1
+              ELSE ${pinAttempts.attempts} + 1
+            END
+          ) = ${IP_STEP_1_ATTEMPTS} THEN NOW() + INTERVAL '5 minutes'
+          ELSE NULL
+        END`,
+        updatedAt: now,
+      },
+    })
+    .returning();
+
+  if (updated.lockedUntil && updated.lockedUntil > now) {
+    const lockSeconds = Math.ceil(
+      (updated.lockedUntil.getTime() - now.getTime()) / 1000
+    );
+    return { attempts: updated.attempts, lockSeconds };
+  }
+
+  return { attempts: updated.attempts, lockSeconds: null };
+}
+
+async function incrementGlobalBucket(): Promise<{
+  attempts: number;
+  lockSeconds: number | null;
+}> {
+  const db = getDb();
+  const now = new Date();
+
+  // Janela móvel de 1 hora: se passou mais de 1h desde a primeira/última contagem fora de bloqueio, reinicia.
+  const [existing] = await db
+    .select()
+    .from(pinAttempts)
+    .where(eq(pinAttempts.key, GLOBAL_KEY))
+    .limit(1);
+
+  if (
+    existing &&
+    (!existing.lockedUntil || existing.lockedUntil <= now) &&
+    now.getTime() - existing.updatedAt.getTime() > GLOBAL_WINDOW_MS
+  ) {
+    await db
+      .update(pinAttempts)
+      .set({ attempts: 1, lockedUntil: null, updatedAt: now })
+      .where(eq(pinAttempts.key, GLOBAL_KEY));
+    return { attempts: 1, lockSeconds: null };
+  }
+
+  const [updated] = await db
+    .insert(pinAttempts)
+    .values({
+      key: GLOBAL_KEY,
       attempts: 1,
       lockedUntil: null,
       updatedAt: now,
@@ -89,13 +161,12 @@ async function incrementBucket(
           ELSE ${pinAttempts.attempts} + 1
         END`,
         lockedUntil: sql`CASE
-          WHEN ${pinAttempts.lockedUntil} IS NOT NULL AND ${pinAttempts.lockedUntil} <= NOW() THEN NULL
           WHEN (
             CASE
               WHEN ${pinAttempts.lockedUntil} IS NOT NULL AND ${pinAttempts.lockedUntil} <= NOW() THEN 1
               ELSE ${pinAttempts.attempts} + 1
             END
-          ) >= ${maxAttempts} THEN NOW() + (${lockSeconds} * INTERVAL '1 second')
+          ) >= ${GLOBAL_MAX_ATTEMPTS} THEN NOW() + (${GLOBAL_LOCK_SECONDS} * INTERVAL '1 second')
           ELSE NULL
         END`,
         updatedAt: now,
@@ -103,45 +174,54 @@ async function incrementBucket(
     })
     .returning();
 
-  return {
-    attempts: updated.attempts,
-    lockedUntil: updated.lockedUntil,
-  };
+  if (updated.lockedUntil && updated.lockedUntil > now) {
+    const lockSeconds = Math.ceil(
+      (updated.lockedUntil.getTime() - now.getTime()) / 1000
+    );
+    return { attempts: updated.attempts, lockSeconds };
+  }
+
+  return { attempts: updated.attempts, lockSeconds: null };
 }
 
 /**
  * Registra uma tentativa incorreta de PIN nos contadores de IP e global.
+ * Emite `console.warn` sempre que um bloqueio é acionado.
  */
 export async function recordFailedPinAttempt(clientIp: string): Promise<{
-  remainingAttempts: number;
   lockedSeconds: number | null;
 }> {
   const ipKey = buildIpKey(clientIp);
-  const [ipBucket, globalBucket] = await Promise.all([
-    incrementBucket(ipKey, IP_MAX_ATTEMPTS, IP_LOCK_SECONDS),
-    incrementBucket(GLOBAL_KEY, GLOBAL_MAX_ATTEMPTS, GLOBAL_LOCK_SECONDS),
+  const [ipResult, globalResult] = await Promise.all([
+    incrementIpBucket(ipKey),
+    incrementGlobalBucket(),
   ]);
 
-  const nowMs = Date.now();
-  const lockTimes = [ipBucket.lockedUntil, globalBucket.lockedUntil]
-    .filter((d): d is Date => d !== null && d.getTime() > nowMs)
-    .map((d) => Math.ceil((d.getTime() - nowMs) / 1000));
-
-  if (lockTimes.length > 0) {
-    return {
-      remainingAttempts: 0,
-      lockedSeconds: Math.max(...lockTimes),
-    };
+  if (ipResult.lockSeconds !== null) {
+    console.warn(
+      `[auth/rate-limit] Bloqueio por IP acionado (${ipKey}, tentativas=${ipResult.attempts}, duração=${ipResult.lockSeconds}s)`
+    );
   }
 
-  return {
-    remainingAttempts: Math.max(0, IP_MAX_ATTEMPTS - ipBucket.attempts),
-    lockedSeconds: null,
-  };
+  if (globalResult.lockSeconds !== null) {
+    console.warn(
+      `[auth/rate-limit] Bloqueio global acionado (tentativas=${globalResult.attempts}, duração=${globalResult.lockSeconds}s)`
+    );
+  }
+
+  const lockTimes = [ipResult.lockSeconds, globalResult.lockSeconds].filter(
+    (s): s is number => s !== null
+  );
+
+  if (lockTimes.length > 0) {
+    return { lockedSeconds: Math.max(...lockTimes) };
+  }
+
+  return { lockedSeconds: null };
 }
 
 /**
- * Limpa os contadores de falha quando o casal acerta o PIN.
+ * Limpa os contadores de falha quando o login é bem-sucedido.
  */
 export async function resetPinRateLimit(clientIp: string): Promise<void> {
   const db = getDb();

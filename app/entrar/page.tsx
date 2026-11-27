@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { LoginForm, type ProfileOption } from "@/components/login-form";
 import { COUPLE_PIN_SETTING_KEY } from "@/lib/auth/pin";
+import { APP_NAME } from "@/lib/constants";
 import { getDb } from "@/lib/db/client";
 import { appSettings, profiles } from "@/lib/db/schema";
 
@@ -58,6 +59,32 @@ async function EntrarContent({
           Banco aguardando configuração
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">{dbError}</p>
+      </section>
+    );
+  }
+
+  // Em produção, nunca exibimos criação aberta de PIN para impedir que terceiros tomem o acesso.
+  if (!hasPinConfigured && process.env.NODE_ENV === "production") {
+    return (
+      <section className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
+        <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-extrabold text-accent-ink">
+          {APP_NAME}
+        </span>
+        <h1 className="mt-3 font-serif text-2xl font-semibold text-ink">
+          Acesso ainda não configurado
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+          O PIN do casal ainda não foi definido no banco de dados. Peça para
+          quem administra o projeto rodar{" "}
+          <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">
+            npm run pin:set
+          </code>{" "}
+          com a variável{" "}
+          <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">
+            COUPLE_PIN
+          </code>{" "}
+          configurada.
+        </p>
       </section>
     );
   }

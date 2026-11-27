@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   COUPLE_PIN_SETTING_KEY,
+  DUMMY_SCRYPT_HASH,
   hashPin,
+  validateNewPinFormat,
   validatePinFormat,
   verifyPinHash,
 } from "@/lib/auth/pin";
@@ -18,11 +20,14 @@ import {
 } from "@/lib/auth/session-token";
 import { getDb } from "@/lib/db/client";
 import { appSettings, profiles } from "@/lib/db/schema";
+import { isValidUuid } from "@/lib/shelf/constants";
 
 interface LoginBody {
   profileId?: unknown;
   pin?: unknown;
 }
+
+const GENERIC_AUTH_ERROR = "Perfil ou PIN incorreto.";
 
 function getClientIp(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");
@@ -51,19 +56,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const profileId = typeof body.profileId === "string" ? body.profileId.trim() : "";
+  const profileId =
+    typeof body.profileId === "string" ? body.profileId.trim() : "";
   const pin = typeof body.pin === "string" ? body.pin.trim() : "";
 
-  if (!profileId) {
+  if (!profileId || !validatePinFormat(pin)) {
     return NextResponse.json(
-      { ok: false, error: "Escolha quem está acessando." },
-      { status: 400 }
-    );
-  }
-
-  if (!validatePinFormat(pin)) {
-    return NextResponse.json(
-      { ok: false, error: "O PIN deve ter entre 4 e 6 números." },
+      { ok: false, error: GENERIC_AUTH_ERROR },
       { status: 400 }
     );
   }
@@ -73,21 +72,22 @@ export async function POST(request: NextRequest) {
   try {
     const db = getDb();
 
-    // Confirma que o perfil selecionado existe no banco.
-    const [profile] = await db
-      .select({
-        id: profiles.id,
-        name: profiles.name,
-        color: profiles.color,
-      })
-      .from(profiles)
-      .where(eq(profiles.id, profileId))
-      .limit(1);
-
-    if (!profile) {
+    // Verifica rate limit antes de consultar ou validar o PIN.
+    const rateLimit = await checkPinRateLimit(clientIp);
+    if (!rateLimit.allowed) {
       return NextResponse.json(
-        { ok: false, error: "Perfil não encontrado." },
-        { status: 404 }
+        {
+          ok: false,
+          error: formatCooldownMessage(rateLimit.retryAfterSeconds),
+          retryAfterSeconds: rateLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(rateLimit.retryAfterSeconds),
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
@@ -99,8 +99,29 @@ export async function POST(request: NextRequest) {
 
     let storedHash = existingPin?.value;
 
-    // Primeiro acesso: se nenhum PIN foi cadastrado ainda, grava atomicamente o PIN inicial.
+    // Em produção, a API de login NUNCA cria o PIN no primeiro acesso.
     if (!storedHash) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Acesso ainda não configurado. Defina o PIN pelo servidor com npm run pin:set.",
+          },
+          { status: 503, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+
+      if (!validateNewPinFormat(pin)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "O novo PIN deve ter exatamente 6 dígitos numéricos.",
+          },
+          { status: 400 }
+        );
+      }
+
       const newHash = hashPin(pin);
       const [inserted] = await db
         .insert(appSettings)
@@ -112,7 +133,6 @@ export async function POST(request: NextRequest) {
         .returning({ value: appSettings.value });
 
       if (!inserted) {
-        // Caso duas requisições simultâneas tentem definir o PIN, valida contra o que venceu.
         const [raced] = await db
           .select({ value: appSettings.value })
           .from(appSettings)
@@ -126,62 +146,58 @@ export async function POST(request: NextRequest) {
 
     if (!storedHash) {
       return NextResponse.json(
-        { ok: false, error: "Não foi possível validar o PIN agora." },
+        { ok: false, error: "Não foi possível validar o acesso agora." },
         { status: 500 }
       );
     }
 
-    // Se o PIN já existia antes desta requisição, aplica proteção contra força bruta.
-    if (existingPin) {
-      const rateLimit = await checkPinRateLimit(clientIp);
-      if (!rateLimit.allowed) {
+    const profile = isValidUuid(profileId)
+      ? (
+          await db
+            .select({
+              id: profiles.id,
+              name: profiles.name,
+              color: profiles.color,
+            })
+            .from(profiles)
+            .where(eq(profiles.id, profileId))
+            .limit(1)
+        )[0] ?? null
+      : null;
+
+    // Executa sempre a verificação em tempo constante mesmo quando o perfil é inválido,
+    // evitando revelar por timing ou mensagem se o erro foi no perfil ou no PIN.
+    const pinMatches = verifyPinHash(
+      pin,
+      profile ? storedHash : DUMMY_SCRYPT_HASH
+    );
+
+    if (!profile || !pinMatches) {
+      const failure = await recordFailedPinAttempt(clientIp);
+      if (failure.lockedSeconds !== null) {
         return NextResponse.json(
           {
             ok: false,
-            error: formatCooldownMessage(rateLimit.retryAfterSeconds),
-            retryAfterSeconds: rateLimit.retryAfterSeconds,
+            error: formatCooldownMessage(failure.lockedSeconds),
+            retryAfterSeconds: failure.lockedSeconds,
           },
           {
             status: 429,
             headers: {
-              "Retry-After": String(rateLimit.retryAfterSeconds),
+              "Retry-After": String(failure.lockedSeconds),
+              "Cache-Control": "no-store",
             },
           }
         );
       }
 
-      if (!verifyPinHash(pin, storedHash)) {
-        const failure = await recordFailedPinAttempt(clientIp);
-        if (failure.lockedSeconds !== null) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error: formatCooldownMessage(failure.lockedSeconds),
-              retryAfterSeconds: failure.lockedSeconds,
-            },
-            {
-              status: 429,
-              headers: {
-                "Retry-After": String(failure.lockedSeconds),
-              },
-            }
-          );
-        }
-
-        return NextResponse.json(
-          {
-            ok: false,
-            error: `PIN incorreto. Restam ${failure.remainingAttempts} ${
-              failure.remainingAttempts === 1 ? "tentativa" : "tentativas"
-            }.`,
-            remainingAttempts: failure.remainingAttempts,
-          },
-          { status: 401 }
-        );
-      }
-
-      await resetPinRateLimit(clientIp);
+      return NextResponse.json(
+        { ok: false, error: GENERIC_AUTH_ERROR },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
     }
+
+    await resetPinRateLimit(clientIp);
 
     const token = await signSessionToken({
       profileId: profile.id,
@@ -207,7 +223,7 @@ export async function POST(request: NextRequest) {
       error instanceof Error ? error.message : "Erro interno ao autenticar.";
     return NextResponse.json(
       { ok: false, error: message },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }

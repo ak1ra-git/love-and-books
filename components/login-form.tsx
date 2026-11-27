@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { APP_NAME } from "@/lib/constants";
 
 export interface ProfileOption {
   id: string;
@@ -17,7 +18,7 @@ interface LoginFormProps {
 
 /**
  * Formulário mobile-first de escolha de perfil + PIN do casal.
- * Suporta tanto o primeiro cadastro do PIN quanto acessos posteriores com limite de tentativas.
+ * Em produção, apenas valida PINs existentes; em desenvolvimento, permite criar o PIN inicial (6 dígitos).
  */
 export function LoginForm({
   profiles,
@@ -40,16 +41,23 @@ export function LoginForm({
           Perfis ainda não criados
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          Rode <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">npm run db:migrate</code> e{" "}
-          <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">npm run db:seed</code>{" "}
+          Rode{" "}
+          <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">
+            npm run db:migrate
+          </code>{" "}
+          e{" "}
+          <code className="rounded bg-primary-soft px-1.5 py-0.5 text-primary">
+            npm run db:seed
+          </code>{" "}
           para criar os 2 perfis do casal no banco.
         </p>
       </div>
     );
   }
 
+  const requiredDigits = hasPinConfigured ? 4 : 6;
+
   function handlePinChange(value: string) {
-    // Aceita somente dígitos numéricos até 6 caracteres.
     const digitsOnly = value.replace(/\D/g, "").slice(0, 6);
     setPin(digitsOnly);
     if (errorMessage) {
@@ -65,8 +73,13 @@ export function LoginForm({
       return;
     }
 
-    if (pin.length < 4 || pin.length > 6) {
-      setErrorMessage("Digite um PIN com 4 a 6 números.");
+    if (!hasPinConfigured && pin.length !== 6) {
+      setErrorMessage("O novo PIN deve ter exatamente 6 números.");
+      return;
+    }
+
+    if (hasPinConfigured && (pin.length < 4 || pin.length > 6)) {
+      setErrorMessage("Digite um PIN válido (use 6 dígitos numéricos).");
       return;
     }
 
@@ -111,7 +124,7 @@ export function LoginForm({
     >
       <div>
         <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-extrabold text-accent-ink">
-          {hasPinConfigured ? "Espaço do casal" : "Primeiro acesso"}
+          {hasPinConfigured ? APP_NAME : "Primeiro acesso (dev)"}
         </span>
         <h1 className="mt-3 font-serif text-2xl font-semibold text-ink">
           {hasPinConfigured
@@ -120,8 +133,8 @@ export function LoginForm({
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
           {hasPinConfigured
-            ? "Selecione seu perfil e digite o PIN do casal. Este aparelho fica conectado depois."
-            : "Defina um PIN numérico de 4 a 6 dígitos para proteger a estante de vocês dois."}
+            ? "Selecione seu perfil e digite o PIN de 6 dígitos do casal. Este aparelho fica conectado depois."
+            : "Defina um PIN numérico de 6 dígitos para proteger a estante de vocês dois."}
         </p>
       </div>
 
@@ -171,7 +184,7 @@ export function LoginForm({
           htmlFor="couple-pin"
           className="text-xs font-bold tracking-wide text-ink-muted uppercase"
         >
-          {hasPinConfigured ? "PIN do casal" : "Novo PIN (4 a 6 números)"}
+          {hasPinConfigured ? "PIN do casal (6 dígitos)" : "Novo PIN (6 números)"}
         </label>
         <div className="relative flex items-center">
           <input
@@ -184,9 +197,9 @@ export function LoginForm({
             maxLength={6}
             value={pin}
             onChange={(e) => handlePinChange(e.target.value)}
-            placeholder="••••"
+            placeholder="••••••"
             aria-invalid={errorMessage !== null}
-            className="min-h-12 w-full rounded-2xl border border-border bg-bg px-4 pr-14 text-center font-serif text-2xl tracking-[0.45em] text-ink placeholder:tracking-[0.35em] placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+            className="min-h-12 w-full rounded-2xl border border-border bg-bg px-4 pr-14 text-center font-serif text-2xl tracking-[0.4em] text-ink placeholder:tracking-[0.35em] placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
           />
           <button
             type="button"
@@ -197,6 +210,9 @@ export function LoginForm({
             {showPin ? "Ocultar" : "Ver"}
           </button>
         </div>
+        <p className="text-[11px] text-ink-muted">
+          Recomendamos um PIN de 6 dígitos numéricos.
+        </p>
       </div>
 
       {errorMessage && (
@@ -210,7 +226,7 @@ export function LoginForm({
 
       <button
         type="submit"
-        disabled={isSubmitting || pin.length < 4}
+        disabled={isSubmitting || pin.length < requiredDigits}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-primary px-5 py-3 text-base font-bold text-white shadow-cozy transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSubmitting

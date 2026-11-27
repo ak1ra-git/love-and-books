@@ -61,6 +61,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       workId: shelfItems.workId,
       status: shelfItems.status,
       currentProgress: shelfItems.currentProgress,
+      rating: shelfItems.rating,
+      isFavorite: shelfItems.isFavorite,
+      notes: shelfItems.notes,
       startedAt: shelfItems.startedAt,
       finishedAt: shelfItems.finishedAt,
       workTitle: works.title,
@@ -216,6 +219,52 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const nextFinishedAt =
     nextStatus === "done" ? existing.finishedAt ?? now : null;
 
+  let nextRating = existing.rating;
+  if (body.rating !== undefined) {
+    if (body.rating === null) {
+      nextRating = null;
+    } else {
+      const parsedRating = Number(body.rating);
+      if (
+        !Number.isInteger(parsedRating) ||
+        parsedRating < 1 ||
+        parsedRating > 5
+      ) {
+        return NextResponse.json(
+          { ok: false, error: "A avaliação deve ser entre 1 e 5 estrelas." },
+          { status: 400 }
+        );
+      }
+      nextRating = parsedRating;
+    }
+  }
+
+  let nextIsFavorite = existing.isFavorite;
+  if (body.isFavorite !== undefined) {
+    if (typeof body.isFavorite !== "boolean") {
+      return NextResponse.json(
+        { ok: false, error: "Valor de favorito inválido." },
+        { status: 400 }
+      );
+    }
+    nextIsFavorite = body.isFavorite;
+  }
+
+  let nextNotes = existing.notes;
+  if (body.notes !== undefined) {
+    if (body.notes === null) {
+      nextNotes = null;
+    } else if (typeof body.notes === "string") {
+      const trimmed = body.notes.trim();
+      nextNotes = trimmed ? trimmed.slice(0, 4000) : null;
+    } else {
+      return NextResponse.json(
+        { ok: false, error: "Formato de anotação inválido." },
+        { status: 400 }
+      );
+    }
+  }
+
   const workChanged =
     nextTitle !== existing.workTitle ||
     nextAuthor !== existing.workAuthor ||
@@ -247,6 +296,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .set({
         status: nextStatus,
         currentProgress: nextProgress,
+        rating: nextRating,
+        isFavorite: nextIsFavorite,
+        notes: nextNotes,
         startedAt: nextStartedAt,
         finishedAt: nextFinishedAt,
         updatedAt: now,

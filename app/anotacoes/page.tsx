@@ -1,31 +1,30 @@
 import { Suspense } from "react";
+import { NotesNotebookView } from "@/components/notes-notebook-view";
 import { requireProfile } from "@/lib/auth/current-profile";
+import {
+  getQuotesNotebookForProfile,
+  getShelfItemsForProfile,
+} from "@/lib/shelf/queries";
 
 async function AnotacoesContent() {
-  await requireProfile();
+  const profile = await requireProfile();
+  const [shelfItems, quotes] = await Promise.all([
+    getShelfItemsForProfile(profile.id),
+    getQuotesNotebookForProfile(profile.id),
+  ]);
 
   return (
-    <div className="flex flex-col gap-5">
-      <section>
-        <h1 className="font-serif text-3xl font-semibold text-ink">
-          Anotações
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Frases favoritas, páginas marcadas e reflexões. Em breve na Fase 5.
-        </p>
-      </section>
-      <div className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
-        <p className="text-sm leading-relaxed text-ink-muted">
-          Seu caderno de citações e impressões de leitura ficará reunido aqui.
-        </p>
-      </div>
-    </div>
+    <NotesNotebookView shelfItems={shelfItems} initialQuotes={quotes} />
   );
 }
 
 export default function AnotacoesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
+      }
+    >
       <AnotacoesContent />
     </Suspense>
   );

@@ -5,6 +5,7 @@ import {
   goals,
   profiles,
   progressLogs,
+  quotes,
   recommendations,
   shelfItems,
   works,
@@ -18,10 +19,25 @@ import {
   type WorkUnit,
 } from "./constants";
 
+export interface ShelfQuote {
+  id: string;
+  text: string;
+  location: string | null;
+  isFavorite: boolean;
+  createdAt: string;
+}
+
+export interface NotebookQuote extends ShelfQuote {
+  shelfItemId: string;
+  workTitle: string;
+  workAuthor: string | null;
+}
+
 export interface ShelfItemSummary {
   id: string;
   status: ShelfStatus;
   currentProgress: number;
+  rating: number | null;
   isFavorite: boolean;
   updatedAt: string;
   work: {
@@ -53,6 +69,7 @@ export interface ShelfItemDetail extends ShelfItemSummary {
     toValue: number;
     createdAt: string;
   }[];
+  quotes: ShelfQuote[];
 }
 
 export interface PartnerReadingSnapshot {
@@ -109,6 +126,7 @@ export async function getShelfItemsForProfile(
       id: shelfItems.id,
       status: shelfItems.status,
       currentProgress: shelfItems.currentProgress,
+      rating: shelfItems.rating,
       isFavorite: shelfItems.isFavorite,
       updatedAt: shelfItems.updatedAt,
       work: {
@@ -152,6 +170,7 @@ export async function getShelfItemDetailForProfile(
       id: shelfItems.id,
       status: shelfItems.status,
       currentProgress: shelfItems.currentProgress,
+      rating: shelfItems.rating,
       isFavorite: shelfItems.isFavorite,
       notes: shelfItems.notes,
       startedAt: shelfItems.startedAt,
@@ -184,22 +203,36 @@ export async function getShelfItemDetailForProfile(
     return null;
   }
 
-  const logs = await db
-    .select({
-      id: progressLogs.id,
-      fromValue: progressLogs.fromValue,
-      toValue: progressLogs.toValue,
-      createdAt: progressLogs.createdAt,
-    })
-    .from(progressLogs)
-    .where(eq(progressLogs.shelfItemId, item.id))
-    .orderBy(desc(progressLogs.createdAt))
-    .limit(20);
+  const [logs, itemQuotes] = await Promise.all([
+    db
+      .select({
+        id: progressLogs.id,
+        fromValue: progressLogs.fromValue,
+        toValue: progressLogs.toValue,
+        createdAt: progressLogs.createdAt,
+      })
+      .from(progressLogs)
+      .where(eq(progressLogs.shelfItemId, item.id))
+      .orderBy(desc(progressLogs.createdAt))
+      .limit(20),
+    db
+      .select({
+        id: quotes.id,
+        text: quotes.text,
+        location: quotes.location,
+        isFavorite: quotes.isFavorite,
+        createdAt: quotes.createdAt,
+      })
+      .from(quotes)
+      .where(eq(quotes.shelfItemId, item.id))
+      .orderBy(desc(quotes.createdAt)),
+  ]);
 
   return {
     id: item.id,
     status: item.status,
     currentProgress: item.currentProgress,
+    rating: item.rating,
     isFavorite: item.isFavorite,
     notes: item.notes,
     startedAt: item.startedAt ? item.startedAt.toISOString() : null,
@@ -210,7 +243,42 @@ export async function getShelfItemDetailForProfile(
       ...log,
       createdAt: log.createdAt.toISOString(),
     })),
+    quotes: itemQuotes.map((q) => ({
+      ...q,
+      createdAt: q.createdAt.toISOString(),
+    })),
   };
+}
+
+/**
+ * Busca todas as frases e citações salvas pelo perfil para o caderno em `/anotacoes`.
+ */
+export async function getQuotesNotebookForProfile(
+  profileId: string
+): Promise<NotebookQuote[]> {
+  const db = getDb();
+
+  const rows = await db
+    .select({
+      id: quotes.id,
+      text: quotes.text,
+      location: quotes.location,
+      isFavorite: quotes.isFavorite,
+      createdAt: quotes.createdAt,
+      shelfItemId: shelfItems.id,
+      workTitle: works.title,
+      workAuthor: works.author,
+    })
+    .from(quotes)
+    .innerJoin(shelfItems, eq(quotes.shelfItemId, shelfItems.id))
+    .innerJoin(works, eq(shelfItems.workId, works.id))
+    .where(eq(shelfItems.profileId, profileId))
+    .orderBy(desc(quotes.createdAt));
+
+  return rows.map((row) => ({
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+  }));
 }
 
 /**

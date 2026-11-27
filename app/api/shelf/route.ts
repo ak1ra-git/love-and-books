@@ -286,10 +286,13 @@ export async function POST(request: NextRequest) {
       coverUrl: coverCheck.value,
       source: "manual",
       externalId: null,
-      isbn: null,
+      isbn,
       total,
       unit,
       publicationStatus,
+      synopsis,
+      publisher,
+      publishedYear,
     });
 
     const insertShelf = db.insert(shelfItems).values({

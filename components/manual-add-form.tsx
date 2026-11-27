@@ -20,12 +20,16 @@ import {
 
 interface ManualAddFormProps {
   initialTitle?: string;
+  initialIsbn?: string;
 }
 
 /**
  * Formulário mobile-first para cadastro manual de livros, e-books, mangás e manhwas.
  */
-export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
+export function ManualAddForm({
+  initialTitle = "",
+  initialIsbn = "",
+}: ManualAddFormProps) {
   const router = useRouter();
   const [type, setType] = useState<WorkType>("book");
   const [unit, setUnit] = useState<WorkUnit>("page");
@@ -33,6 +37,7 @@ export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
 
   const [title, setTitle] = useState(initialTitle);
   const [author, setAuthor] = useState("");
+  const [isbn, setIsbn] = useState(initialIsbn);
   const [coverUrl, setCoverUrl] = useState("");
   const [total, setTotal] = useState("");
   const [status, setStatus] = useState<ShelfStatus>("reading");
@@ -74,6 +79,7 @@ export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
           type,
           title: title.trim(),
           author: author.trim() || null,
+          isbn: isbn.trim() || null,
           coverUrl: coverUrl.trim() || null,
           unit,
           total: total.trim() ? Number(total) : null,
@@ -207,6 +213,27 @@ export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
             className="min-h-12 rounded-2xl border border-border bg-bg px-4 text-sm font-semibold text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
           />
         </div>
+
+        {!isSeriesType && (
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="work-isbn"
+              className="text-xs font-bold tracking-wide text-ink-muted uppercase"
+            >
+              ISBN (opcional)
+            </label>
+            <input
+              id="work-isbn"
+              type="text"
+              inputMode="numeric"
+              maxLength={32}
+              value={isbn}
+              onChange={(e) => setIsbn(e.target.value)}
+              placeholder="Ex.: 9788535914849"
+              className="min-h-12 rounded-2xl border border-border bg-bg px-4 text-sm font-semibold text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+            />
+          </div>
+        )}
       </div>
 
       {/* Unidade e Total opcional */}

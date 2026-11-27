@@ -82,6 +82,9 @@ export const works = pgTable(
     total: integer("total"),
     unit: workUnitEnum("unit").notNull(),
     publicationStatus: publicationStatusEnum("publication_status"),
+    synopsis: text("synopsis"),
+    publisher: text("publisher"),
+    publishedYear: text("published_year"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -109,6 +112,8 @@ export const shelfItems = pgTable(
     status: shelfStatusEnum("status").notNull(),
     currentProgress: integer("current_progress").default(0).notNull(),
     rating: smallint("rating"),
+    isFavorite: boolean("is_favorite").default(false).notNull(),
+    notes: text("notes"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
@@ -235,6 +240,43 @@ export const pinAttempts = pgTable("pin_attempts", {
     .notNull(),
 });
 
+// Leituras em dupla compartilhadas pelo casal (status conjunto e comentários).
+export const duoReadings = pgTable(
+  "duo_readings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    isActive: boolean("is_active").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("duo_readings_work_id_idx").on(table.workId)]
+);
+
+export const duoComments = pgTable(
+  "duo_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    duoReadingId: uuid("duo_reading_id")
+      .notNull()
+      .references(() => duoReadings.id, { onDelete: "cascade" }),
+    profileId: uuid("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("duo_comments_duo_reading_id_idx").on(table.duoReadingId),
+    index("duo_comments_profile_id_idx").on(table.profileId),
+  ]
+);
+
 // --- Relações do Drizzle para queries relacionais tipadas ---
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
@@ -251,6 +293,26 @@ export const profilesRelations = relations(profiles, ({ many }) => ({
 export const worksRelations = relations(works, ({ many }) => ({
   shelfItems: many(shelfItems),
   recommendations: many(recommendations),
+  duoReadings: many(duoReadings),
+}));
+
+export const duoReadingsRelations = relations(duoReadings, ({ one, many }) => ({
+  work: one(works, {
+    fields: [duoReadings.workId],
+    references: [works.id],
+  }),
+  comments: many(duoComments),
+}));
+
+export const duoCommentsRelations = relations(duoComments, ({ one }) => ({
+  duoReading: one(duoReadings, {
+    fields: [duoComments.duoReadingId],
+    references: [duoReadings.id],
+  }),
+  profile: one(profiles, {
+    fields: [duoComments.profileId],
+    references: [profiles.id],
+  }),
 }));
 
 export const shelfItemsRelations = relations(shelfItems, ({ one, many }) => ({

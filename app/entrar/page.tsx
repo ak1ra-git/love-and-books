@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BrandLogo } from "@/components/brand-logo";
 import { LoginForm, type ProfileOption } from "@/components/login-form";
 import { COUPLE_PIN_SETTING_KEY } from "@/lib/auth/pin";
 import { getDb } from "@/lib/db/client";
@@ -72,12 +73,17 @@ async function EntrarContent({
 
 export default function EntrarPage({ searchParams }: EntrarPageProps) {
   return (
-    <Suspense
-      fallback={
-        <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
-      }
-    >
-      <EntrarContent searchParams={searchParams} />
-    </Suspense>
+    <div className="mx-auto flex w-full max-w-[460px] flex-col gap-5 py-4 md:py-10">
+      <div className="hidden justify-center md:flex">
+        <BrandLogo size="lg" stacked showSlogan />
+      </div>
+      <Suspense
+        fallback={
+          <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
+        }
+      >
+        <EntrarContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }

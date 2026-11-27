@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Love & Books",
-    short_name: "Love&Books",
+    name: "Story & Books",
+    short_name: "Story&Books",
     description:
-      "Nossa estante compartilhada de livros, e-books, mangás e manhwas.",
+      "Nossa estante, nossas histórias. Biblioteca particular do casal.",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -15,6 +15,13 @@
       "when": 1795796145027,
       "tag": "0001_curly_starbolt",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795797763978,
+      "tag": "0002_curved_bushwacker",
+      "breakpoints": true
     }
   ]
 }

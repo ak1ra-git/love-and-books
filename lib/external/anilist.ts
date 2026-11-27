@@ -15,6 +15,7 @@ const SEARCH_MANGA_QUERY = `
         countryOfOrigin
         status
         chapters
+        description(asHtml: false)
         startDate {
           year
         }
@@ -47,6 +48,7 @@ interface AniListMedia {
   countryOfOrigin: string | null;
   status: string | null;
   chapters: number | null;
+  description?: string | null;
   startDate?: { year: number | null } | null;
   title?: {
     romaji?: string | null;
@@ -159,6 +161,10 @@ export async function searchAniListManga(
         unit: "chapter",
         publicationStatus: mapPublicationStatus(media.status),
         year: media.startDate?.year ? String(media.startDate.year) : null,
+        synopsis: media.description
+          ? media.description.replace(/<[^>]+>/g, "").trim() || null
+          : null,
+        publisher: null,
       };
     })
     .filter((item): item is ExternalWorkResult => item !== null);

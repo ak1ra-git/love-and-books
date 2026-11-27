@@ -1,21 +1,20 @@
 import { Suspense } from "react";
+import { ManualAddForm } from "@/components/manual-add-form";
 import { requireProfile } from "@/lib/auth/current-profile";
 
 async function AdicionarContent() {
   await requireProfile();
 
-  return (
-    <section className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
-      <h1 className="font-serif text-2xl font-semibold text-primary">
-        Adicionar
-      </h1>
-    </section>
-  );
+  return <ManualAddForm />;
 }
 
 export default function AdicionarPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="h-96 animate-pulse rounded-3xl border border-border bg-surface p-5 shadow-cozy" />
+      }
+    >
       <AdicionarContent />
     </Suspense>
   );

@@ -68,6 +68,7 @@ export function ShelfItemDetailView({
   const [quoteText, setQuoteText] = useState("");
   const [quoteLocation, setQuoteLocation] = useState("");
   const [quoteFavorite, setQuoteFavorite] = useState(true);
+  const [recommendMsg, setRecommendMsg] = useState<string | null>(null);
 
   const percent = calculateProgressPercent(
     item.currentProgress,
@@ -251,6 +252,33 @@ export function ShelfItemDetailView({
     }
   }
 
+  async function handleRecommendToPartner() {
+    setIsSaving(true);
+    setRecommendMsg(null);
+    setErrorMessage(null);
+    try {
+      const response = await fetch("/api/recommendations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workId: item.work.id }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        partnerName?: string;
+      };
+      if (!response.ok || !data.ok) {
+        setRecommendMsg(data.error ?? "Não foi possível recomendar.");
+        return;
+      }
+      setRecommendMsg(`Indicado para ${data.partnerName ?? "seu par"} ♡`);
+    } catch {
+      setErrorMessage("Erro de conexão ao recomendar.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
@@ -396,21 +424,37 @@ export function ShelfItemDetailView({
             })}
           </div>
 
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => void patchItem({ isFavorite: !item.isFavorite })}
-            aria-pressed={item.isFavorite}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-2xl border px-4 py-2 text-xs font-extrabold transition-colors ${
-              item.isFavorite
-                ? "border-accent bg-accent text-accent-ink"
-                : "border-border bg-bg text-ink"
-            }`}
-          >
-            <span>{item.isFavorite ? "★" : "☆"}</span>
-            <span>{item.isFavorite ? "Obra favorita" : "Favoritar"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => void handleRecommendToPartner()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-primary-soft px-4 py-2 text-xs font-extrabold text-primary transition-transform active:scale-95"
+            >
+              <span aria-hidden="true">♡</span>
+              <span>Recomendar</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => void patchItem({ isFavorite: !item.isFavorite })}
+              aria-pressed={item.isFavorite}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-2xl border px-4 py-2 text-xs font-extrabold transition-colors ${
+                item.isFavorite
+                  ? "border-accent bg-accent text-accent-ink"
+                  : "border-border bg-bg text-ink"
+              }`}
+            >
+              <span>{item.isFavorite ? "★" : "☆"}</span>
+              <span>{item.isFavorite ? "Obra favorita" : "Favoritar"}</span>
+            </button>
+          </div>
         </div>
+
+        {recommendMsg && (
+          <p className="mt-2 text-xs font-bold text-primary">{recommendMsg}</p>
+        )}
 
         {item.work.synopsis && (
           <div className="mt-5 border-t border-border/70 pt-4">

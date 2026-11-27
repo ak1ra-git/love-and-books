@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WorkCover } from "@/components/work-cover";
@@ -7,6 +8,7 @@ import type {
   RecommendableWorkOption,
   RecommendationEntry,
 } from "@/lib/couple/queries";
+import { getOfflineWriteError } from "@/lib/network";
 
 interface RecommendationsViewProps {
   partnerName: string | null;
@@ -50,6 +52,12 @@ export function RecommendationsView({
     event.preventDefault();
     if (!selectedWorkId) return;
 
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedback(offlineError);
+      return;
+    }
+
     setIsSending(true);
     setFeedback(null);
 
@@ -90,6 +98,12 @@ export function RecommendationsView({
     recId: string,
     status: "accepted" | "dismissed"
   ) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setFeedback(offlineError);
+      return;
+    }
+
     setBusyId(recId);
     setFeedback(null);
 
@@ -201,9 +215,17 @@ export function RecommendationsView({
           </h2>
 
           {received.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">
-              Nenhuma indicação recebida ainda.
-            </p>
+            <div className="mt-4 rounded-2xl bg-bg/60 p-5 text-center">
+              <p className="text-sm text-ink-muted">
+                Nenhuma indicação recebida ainda.
+              </p>
+              <Link
+                href="/explorar"
+                className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-primary-soft px-4 text-xs font-extrabold text-primary"
+              >
+                Explorar novas obras
+              </Link>
+            </div>
           ) : (
             <ul className="mt-4 flex flex-col gap-3.5">
               {received.map((rec) => {

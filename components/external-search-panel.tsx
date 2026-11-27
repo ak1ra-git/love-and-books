@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WorkCover } from "@/components/work-cover";
 import type { ExternalWorkResult } from "@/lib/external/types";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   PUBLICATION_STATUS_LABELS,
   WORK_TYPE_LABELS,
@@ -91,6 +92,12 @@ export function ExternalSearchPanel({
     item: ExternalWorkResult,
     status: ShelfStatus
   ) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return;
+    }
+
     const key = getResultKey(item);
     const chosenType = getChosenType(item);
     setSavingKey(`${key}:${status}`);

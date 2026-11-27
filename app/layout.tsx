@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { AppSidebarServer } from "@/components/app-sidebar-server";
 import { BottomNav } from "@/components/bottom-nav";
+import { OfflineBanner } from "@/components/offline-banner";
 import { SwRegister } from "@/components/sw-register";
 import { ThemeProvider } from "@/components/theme-provider";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
             <div className="flex min-w-0 flex-1 flex-col">
               <AppHeader />
+              <OfflineBanner />
               <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-8 md:px-8 md:pt-5">
                 {children}
               </main>

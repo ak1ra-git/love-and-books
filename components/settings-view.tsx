@@ -6,6 +6,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { CurrentProfile } from "@/lib/auth/current-profile";
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/constants";
+import { getOfflineWriteError } from "@/lib/network";
 
 interface SettingsViewProps {
   activeProfile: CurrentProfile;
@@ -41,6 +42,11 @@ export function SettingsView({
     profileId: string
   ) {
     event.preventDefault();
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setProfileFeedback(offlineError);
+      return;
+    }
     const trimmed = (namesById[profileId] ?? "").trim();
     if (trimmed.length < 1 || trimmed.length > 30) {
       setProfileFeedback("O nome deve ter entre 1 e 30 caracteres.");
@@ -79,6 +85,12 @@ export function SettingsView({
   async function handleChangePin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPinFeedback(null);
+
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setPinFeedback({ type: "error", text: offlineError });
+      return;
+    }
 
     if (!/^\d{6}$/.test(newPin)) {
       setPinFeedback({
@@ -328,6 +340,35 @@ export function SettingsView({
           </button>
         </form>
       </div>
+
+      {/* Backup e exportação */}
+      <section className="rounded-3xl border border-border bg-surface p-5 shadow-cozy">
+        <h2 className="font-serif text-xl font-semibold text-ink">
+          Backup dos seus dados
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+          Exporte toda a biblioteca do casal em JSON (para restauração completa)
+          ou baixe sua estante em CSV para abrir no Excel. Nenhum PIN ou segredo
+          é incluído.
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href="/api/backup/json"
+            download
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-bold text-white shadow-cozy transition-transform active:scale-95"
+          >
+            Baixar backup (JSON)
+          </a>
+          <a
+            href="/api/backup/csv"
+            download
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-border bg-bg px-5 text-sm font-bold text-primary transition-colors hover:bg-primary-soft"
+          >
+            Baixar estante (CSV)
+          </a>
+        </div>
+      </section>
 
       {/* Aparência, sessão e versão */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -1,12 +1,12 @@
+import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { HealthCheckCard } from "@/components/health-check-card";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { requireProfile } from "@/lib/auth/current-profile";
 
-/**
- * Home de teste da Fase 0:
- * valida tipografia (Fraunces + Nunito), design system, tema sem flash e conexão com o Neon.
- */
-export default function HomePage() {
+async function AuthenticatedHome() {
+  const profile = await requireProfile();
+
   return (
     <div className="flex flex-col gap-5">
       <section className="rounded-3xl border border-border bg-surface p-5 shadow-cozy">
@@ -16,9 +16,9 @@ export default function HomePage() {
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          Base PWA do nosso diário de leitura para{" "}
-          <strong className="font-bold text-ink">livros &amp; e-books</strong> e{" "}
-          <strong className="font-bold text-ink">mangá &amp; manhwa</strong>.
+          Olá, <strong className="font-bold text-ink">{profile.name}</strong>!
+          Sua sessão está protegida pelo PIN do casal e lembrada neste
+          aparelho.
         </p>
 
         {/* Prévia visual do destaque dado às capas grandes no Design System */}
@@ -59,5 +59,20 @@ export default function HomePage() {
 
       <HealthCheckCard />
     </div>
+  );
+}
+
+/**
+ * Home protegida por sessão (Fase 1): exibe saudação do perfil ativo e validação do banco.
+ */
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-72 animate-pulse rounded-3xl border border-border bg-surface p-5 shadow-cozy" />
+      }
+    >
+      <AuthenticatedHome />
+    </Suspense>
   );
 }

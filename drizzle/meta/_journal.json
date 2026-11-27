@@ -8,6 +8,13 @@
       "when": 1795790320524,
       "tag": "0000_faulty_sauron",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795796145027,
+      "tag": "0001_curly_starbolt",
+      "breakpoints": true
     }
   ]
 }

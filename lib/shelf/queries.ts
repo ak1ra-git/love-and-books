@@ -11,6 +11,10 @@ import {
   works,
 } from "@/lib/db/schema";
 import {
+  getSaoPauloTodayParts,
+  toSaoPauloDateKey,
+} from "@/lib/goals/analytics";
+import {
   calculateProgressPercent,
   isValidUuid,
   type PublicationStatus,
@@ -39,6 +43,7 @@ export interface ShelfItemSummary {
   currentProgress: number;
   rating: number | null;
   isFavorite: boolean;
+  finishedAt?: string | null;
   updatedAt: string;
   work: {
     id: string;
@@ -128,6 +133,7 @@ export async function getShelfItemsForProfile(
       currentProgress: shelfItems.currentProgress,
       rating: shelfItems.rating,
       isFavorite: shelfItems.isFavorite,
+      finishedAt: shelfItems.finishedAt,
       updatedAt: shelfItems.updatedAt,
       work: {
         id: works.id,
@@ -147,6 +153,7 @@ export async function getShelfItemsForProfile(
 
   return rows.map((row) => ({
     ...row,
+    finishedAt: row.finishedAt ? row.finishedAt.toISOString() : null,
     updatedAt: row.updatedAt.toISOString(),
   }));
 }
@@ -288,7 +295,7 @@ export async function getDashboardData(
   profileId: string
 ): Promise<DashboardData> {
   const db = getDb();
-  const currentYear = new Date().getFullYear();
+  const { year: currentYear } = getSaoPauloTodayParts();
 
   const [
     myItems,
@@ -428,13 +435,20 @@ export async function getDashboardData(
     };
   }
 
+  const doneInCurrentYear = myItems.filter((item) => {
+    if (item.status !== "done") return false;
+    const refIso = item.finishedAt ?? item.updatedAt;
+    const itemYear = Number(toSaoPauloDateKey(new Date(refIso)).slice(0, 4));
+    return itemYear === currentYear;
+  }).length;
+
   return {
     items: myItems,
     stats,
     goal: {
       year: currentYear,
       target: goalRow[0]?.target ?? 12,
-      doneCount: stats.done,
+      doneCount: doneInCurrentYear,
     },
     partners,
     recommendations: receivedRecs,

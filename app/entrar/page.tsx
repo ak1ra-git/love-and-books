@@ -1,8 +1,10 @@
 import { asc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { LoginForm, type ProfileOption } from "@/components/login-form";
+import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { COUPLE_PIN_SETTING_KEY } from "@/lib/auth/pin";
 import { APP_NAME } from "@/lib/constants";
 import { getDb } from "@/lib/db/client";
@@ -18,6 +20,17 @@ async function EntrarContent({
   searchParams: Promise<{ next?: string }>;
 }) {
   await connection();
+
+  // Só redireciona para `/` se a sessão estiver válida inclusive quanto a `session_version`.
+  try {
+    const activeProfile = await getCurrentProfile();
+    if (activeProfile) {
+      redirect("/");
+    }
+  } catch {
+    // Se o banco ainda não estiver configurado, o tratamento abaixo exibe a mensagem amigável.
+  }
+
   const params = await searchParams;
   const nextPath = typeof params.next === "string" ? params.next : "/";
 

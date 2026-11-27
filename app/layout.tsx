@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito } from "next/font/google";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
+import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { SwRegister } from "@/components/sw-register";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -21,17 +22,17 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: {
-    default: "Love & Books",
-    template: "%s · Love & Books",
+    default: "Story & Books",
+    template: "%s · Story & Books",
   },
   description:
-    "Nosso cantinho de leitura para livros, e-books, mangás e manhwas.",
-  applicationName: "Love & Books",
+    "Nossa estante, nossas histórias. Biblioteca particular para livros, e-books, mangás e manhwas.",
+  applicationName: "Story & Books",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Love & Books",
+    title: "Story & Books",
   },
   icons: {
     icon: [
@@ -71,10 +72,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="antialiased selection:bg-accent selection:text-accent-ink">
         <ThemeProvider>
           <SwRegister />
-          <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
-            <AppHeader />
-            <main className="flex-1 px-4 pt-5 pb-4">{children}</main>
+          <div className="flex min-h-dvh w-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[calc(5.25rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] md:pb-0">
+            <Suspense fallback={null}>
+              <AppSidebar />
+            </Suspense>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <AppHeader />
+              <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-8 md:px-8 md:pt-5">
+                {children}
+              </main>
+            </div>
           </div>
+
           <Suspense fallback={null}>
             <BottomNav />
           </Suspense>

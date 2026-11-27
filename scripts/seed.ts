@@ -21,14 +21,14 @@ import { getDb } from "@/lib/db/client";
 import { appSettings, profiles } from "@/lib/db/schema";
 
 // Troque aqui os nomes dos perfis do casal antes de rodar `npm run db:seed`
-// (ou atualize direto no banco depois pela interface/Drizzle Studio).
+// (ou atualize direto pela tela de Configurações no app).
 const INITIAL_PROFILES = [
   {
-    name: "Perfil 1",
+    name: "Mateus",
     color: "purple" as const,
   },
   {
-    name: "Perfil 2",
+    name: "Henya",
     color: "yellow" as const,
   },
 ];

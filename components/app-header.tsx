@@ -3,23 +3,32 @@ import { Suspense } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileBadge } from "@/components/profile-badge";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TopSearchBar } from "@/components/top-search-bar";
 
 /**
- * Cabeçalho fixo do container mobile-first com o logo do casal, perfil ativo e alternador de tema.
+ * Cabeçalho adaptável:
+ * no mobile mostra o logotipo compacto + perfil/tema + busca;
+ * no desktop a marca fica na sidebar e o cabeçalho prioriza a busca global.
  */
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/90 px-4 py-3 backdrop-blur-md">
-      <div className="flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/90 px-4 py-3 backdrop-blur-md md:border-b-0 md:px-8 md:pt-5 md:pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-xl px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          aria-label="Love & Books — Início"
+          className="inline-flex min-h-11 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
+          aria-label="Story & Books — Início"
         >
           <BrandLogo />
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="order-3 w-full md:order-1 md:flex-1">
+          <Suspense fallback={null}>
+            <TopSearchBar />
+          </Suspense>
+        </div>
+
+        <div className="order-2 flex items-center gap-2">
           <Suspense fallback={null}>
             <ProfileBadge />
           </Suspense>

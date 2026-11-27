@@ -1,5 +1,5 @@
 // Incrementar a versão do cache sempre que o app shell ou offline.html mudarem.
-const CACHE_NAME = "love-and-books-v2";
+const CACHE_NAME = "story-and-books-v1";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [OFFLINE_URL, "/manifest.webmanifest"];
 

@@ -16,5 +16,7 @@ export interface ExternalWorkResult {
   unit: WorkUnit;
   publicationStatus: PublicationStatus | null;
   year: string | null;
+  synopsis: string | null;
+  publisher: string | null;
   alreadyInShelfId?: string | null;
 }

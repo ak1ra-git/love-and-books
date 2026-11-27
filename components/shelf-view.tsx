@@ -302,9 +302,16 @@ export function ShelfView({
                   />
 
                   <div className="mt-2.5 flex flex-1 flex-col px-1">
-                    <h2 className="line-clamp-2 font-serif text-sm leading-snug font-semibold text-ink group-hover:text-primary">
-                      {item.work.title}
-                    </h2>
+                    <div className="flex items-start justify-between gap-1">
+                      <h2 className="line-clamp-2 font-serif text-sm leading-snug font-semibold text-ink group-hover:text-primary">
+                        {item.work.title}
+                      </h2>
+                      {(item.isFavorite || item.rating !== null) && (
+                        <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-extrabold text-accent-ink">
+                          ★{item.rating ?? ""}
+                        </span>
+                      )}
+                    </div>
                     {item.work.author && (
                       <p className="mt-0.5 line-clamp-1 text-xs text-ink-muted">
                         {item.work.author}

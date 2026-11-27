@@ -1,3 +1,5 @@
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+
 interface BrandLogoProps {
   size?: "sm" | "lg";
   stacked?: boolean;
@@ -5,7 +7,7 @@ interface BrandLogoProps {
 }
 
 /**
- * Símbolo minimalista do Story & Books: livro aberto com um coração sutil integrado na lombada.
+ * Símbolo minimalista do aplicativo: livro aberto com um coração sutil integrado na lombada.
  */
 export function BrandMark({ className = "h-7 w-7" }: { className?: string }) {
   return (
@@ -39,7 +41,7 @@ export function BrandMark({ className = "h-7 w-7" }: { className?: string }) {
 }
 
 /**
- * Logotipo tipográfico Story & Books em Fraunces com símbolo de livro + coração.
+ * Logotipo tipográfico em Fraunces usando a constante central `APP_NAME` e `APP_TAGLINE`.
  */
 export function BrandLogo({
   size = "sm",
@@ -47,6 +49,7 @@ export function BrandLogo({
   showSlogan = false,
 }: BrandLogoProps) {
   const isLarge = size === "lg";
+  const [leftWord, rightWord] = APP_NAME.split(" & ");
 
   return (
     <div
@@ -66,11 +69,17 @@ export function BrandLogo({
             isLarge ? "text-[26px] leading-tight" : "text-xl leading-none"
           }`}
         >
-          Story <span className="text-primary">&amp;</span> Books
+          {leftWord && rightWord ? (
+            <>
+              {leftWord} <span className="text-primary">&amp;</span> {rightWord}
+            </>
+          ) : (
+            APP_NAME
+          )}
         </span>
         {showSlogan && (
           <span className="mt-1 text-xs font-semibold text-ink-muted">
-            Nossa estante, nossas histórias.
+            {APP_TAGLINE}
           </span>
         )}
       </div>

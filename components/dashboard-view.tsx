@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { WorkCover } from "@/components/work-cover";
+import { APP_NAME, APP_QUOTE, APP_TAGLINE } from "@/lib/constants";
 import {
   calculateProgressPercent,
   formatProgressLabel,
@@ -35,17 +36,16 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
           Que tal descobrir ou avançar uma história hoje?
         </p>
 
-        {/* Banner acolhedor com citação do Story & Books */}
+        {/* Banner acolhedor com citação da marca */}
         <div className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#35234B] to-[#7951A2] p-6 text-white shadow-cozy">
           <p className="text-xs font-extrabold tracking-widest text-white/75 uppercase">
-            Story &amp; Books
+            {APP_NAME}
           </p>
           <h2 className="mt-1.5 font-serif text-2xl font-semibold md:text-3xl">
-            Nossa estante, nossas histórias.
+            {APP_TAGLINE}
           </h2>
           <p className="mt-1.5 max-w-xl text-sm text-white/85">
-            &ldquo;Cada livro conta uma história. Juntos, construímos a
-            nossa.&rdquo;
+            &ldquo;{APP_QUOTE}&rdquo;
           </p>
         </div>
       </section>

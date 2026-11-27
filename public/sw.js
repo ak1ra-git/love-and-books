@@ -1,17 +1,35 @@
-// Incrementar a versão do cache sempre que o app shell ou offline.html mudarem.
-const CACHE_NAME = "story-and-books-v1";
+// Incrementar a versão do cache sempre que os ativos estáticos ou offline.html mudarem.
+const CACHE_NAME = "story-and-books-v2";
 const OFFLINE_URL = "/offline.html";
-const APP_SHELL = [OFFLINE_URL, "/manifest.webmanifest"];
+const STATIC_PRECACHE = [
+  OFFLINE_URL,
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+];
+
+function isStaticAssetPath(pathname) {
+  return (
+    pathname.startsWith("/_next/static/") ||
+    pathname.startsWith("/icons/") ||
+    pathname === "/icon.svg" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/favicon.ico" ||
+    /\.(?:css|js|woff2?|png|svg|ico)$/i.test(pathname)
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_PRECACHE))
   );
-  // Ativa o novo service worker imediatamente sem esperar todas as abas fecharem.
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
+  // Remove todos os caches de versões anteriores para purgar qualquer resposta antiga
+  // de rotas autenticadas que tenha sido guardada em versões anteriores do SW.
   event.waitUntil(
     caches
       .keys()
@@ -38,8 +56,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Nunca faz cache de rotas de API (/api/health, /api/auth/*), tela de login (/entrar)
-  // nem de payloads internos do React Server Components (_rsc / header RSC).
+  // NUNCA cachear `/api/*`, `/entrar` ou payloads `_rsc`:
+  // 1. `/api/*` carrega dados privados do perfil autenticado (estante, notas, recomendações, PIN);
+  // 2. Cachear `/api/*` ou páginas autenticadas permitiria ver dados de um perfil após sair/trocar
+  //    ou servir respostas de autenticação obsoletas.
   if (
     url.pathname.startsWith("/api/") ||
     url.pathname === "/entrar" ||
@@ -49,11 +69,36 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Estratégia rede primeiro, cache como reserva.
-  // Não grava respostas redirecionadas (ex.: redirecionamento para /entrar sem sessão).
+  // Navegações de página (HTML autenticado): rede apenas, com fallback somente para offline.html.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offlineFallback = await caches.match(OFFLINE_URL);
+        if (offlineFallback) {
+          return offlineFallback;
+        }
+        return new Response("Sem conexão no momento.", {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
+      })
+    );
+    return;
+  }
+
+  // Apenas ativos estáticos (/_next/static/*, ícones, fontes, CSS) usam cache.
+  if (!isStaticAssetPath(url.pathname)) {
+    return;
+  }
+
   event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
+    caches.match(request).then((cached) => {
+      if (cached) {
+        return cached;
+      }
+
+      return fetch(request).then((networkResponse) => {
         if (
           networkResponse.ok &&
           !networkResponse.redirected &&
@@ -65,25 +110,7 @@ self.addEventListener("fetch", (event) => {
             .then((cache) => cache.put(request, responseClone));
         }
         return networkResponse;
-      })
-      .catch(async () => {
-        const cachedResponse = await caches.match(request);
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
-        if (request.mode === "navigate") {
-          const offlineFallback = await caches.match(OFFLINE_URL);
-          if (offlineFallback) {
-            return offlineFallback;
-          }
-        }
-
-        return new Response("Sem conexão no momento.", {
-          status: 503,
-          statusText: "Service Unavailable",
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      })
+      });
+    })
   );
 });

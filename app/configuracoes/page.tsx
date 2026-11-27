@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireProfile } from "@/lib/auth/current-profile";
+import { APP_NAME } from "@/lib/constants";
 
 async function ConfiguracoesContent() {
   const profile = await requireProfile();
@@ -12,7 +13,7 @@ async function ConfiguracoesContent() {
           Configurações
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Deixe o Story &amp; Books com o jeitinho de vocês.
+          Deixe o {APP_NAME} com o jeitinho de vocês.
         </p>
       </section>
 

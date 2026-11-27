@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { APP_NAME, APP_VERSION } from "@/lib/constants";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import {
@@ -79,6 +80,10 @@ export function AppSidebar({
           Uma história de cada vez.
         </p>
       </div>
+
+      <p className="mt-3 text-center text-[11px] font-semibold text-ink-muted">
+        {APP_NAME} · v{APP_VERSION}
+      </p>
     </aside>
   );
 }

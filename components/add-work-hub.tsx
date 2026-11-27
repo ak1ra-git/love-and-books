@@ -2,20 +2,29 @@
 
 import { useState } from "react";
 import { ExternalSearchPanel } from "@/components/external-search-panel";
+import { IsbnScannerPanel } from "@/components/isbn-scanner-panel";
 import { ManualAddForm } from "@/components/manual-add-form";
 
-type AddMode = "search" | "manual";
+type AddMode = "search" | "isbn" | "manual";
 
 /**
- * Central de adição de obras: alterna entre busca automática (Google Books / AniList)
- * e cadastro manual como plano B imediato.
+ * Central de exploração e cadastro:
+ * alterna entre busca por título (Google Books / AniList), scanner de ISBN e cadastro manual.
  */
 export function AddWorkHub() {
   const [mode, setMode] = useState<AddMode>("search");
   const [manualInitialTitle, setManualInitialTitle] = useState("");
+  const [manualInitialIsbn, setManualInitialIsbn] = useState("");
 
   function handleFallbackToManual(searchedTitle: string) {
     setManualInitialTitle(searchedTitle);
+    setManualInitialIsbn("");
+    setMode("manual");
+  }
+
+  function handleIsbnFallbackToManual(isbn: string) {
+    setManualInitialTitle("");
+    setManualInitialIsbn(isbn);
     setMode("manual");
   }
 
@@ -24,40 +33,47 @@ export function AddWorkHub() {
       <div
         role="tablist"
         aria-label="Modo de cadastro"
-        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-cozy"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-surface p-1.5 shadow-cozy"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "search"}
-          onClick={() => setMode("search")}
-          className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
-            mode === "search"
-              ? "bg-primary text-white"
-              : "text-ink-muted hover:text-ink"
-          }`}
-        >
-          Buscar título
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "manual"}
-          onClick={() => setMode("manual")}
-          className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${
-            mode === "manual"
-              ? "bg-primary text-white"
-              : "text-ink-muted hover:text-ink"
-          }`}
-        >
-          Cadastro manual
-        </button>
+        {(
+          [
+            { value: "search", label: "Buscar título" },
+            { value: "isbn", label: "Scanner ISBN" },
+            { value: "manual", label: "Manual" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            aria-selected={mode === tab.value}
+            onClick={() => setMode(tab.value)}
+            className={`min-h-11 rounded-xl px-2 py-2 text-xs font-extrabold transition-colors sm:text-sm ${
+              mode === tab.value
+                ? "bg-primary text-white"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {mode === "search" ? (
+      {mode === "search" && (
         <ExternalSearchPanel onFallbackToManual={handleFallbackToManual} />
-      ) : (
-        <ManualAddForm key={manualInitialTitle} initialTitle={manualInitialTitle} />
+      )}
+      {mode === "isbn" && (
+        <IsbnScannerPanel
+          onFallbackToSearch={() => setMode("search")}
+          onFallbackToManual={handleIsbnFallbackToManual}
+        />
+      )}
+      {mode === "manual" && (
+        <ManualAddForm
+          key={`${manualInitialTitle}:${manualInitialIsbn}`}
+          initialTitle={manualInitialTitle}
+          initialIsbn={manualInitialIsbn}
+        />
       )}
     </div>
   );

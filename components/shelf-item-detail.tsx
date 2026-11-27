@@ -62,6 +62,13 @@ export function ShelfItemDetailView({
   // Confirmação inline de remoção
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // Anotações pessoais e frases favoritas
+  const [notesText, setNotesText] = useState(initialItem.notes ?? "");
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [quoteText, setQuoteText] = useState("");
+  const [quoteLocation, setQuoteLocation] = useState("");
+  const [quoteFavorite, setQuoteFavorite] = useState(true);
+
   const percent = calculateProgressPercent(
     item.currentProgress,
     item.work.total
@@ -146,11 +153,101 @@ export function ShelfItemDetailView({
         setIsSaving(false);
         return;
       }
-      router.replace("/");
+      router.replace("/estante");
       router.refresh();
     } catch {
       setErrorMessage("Erro de conexão ao remover.");
       setIsSaving(false);
+    }
+  }
+
+  async function handleSaveNotes(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotesSaved(false);
+    const ok = await patchItem({ notes: notesText.trim() || null });
+    if (ok) {
+      setNotesSaved(true);
+    }
+  }
+
+  async function handleAddQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!quoteText.trim()) {
+      setErrorMessage("Escreva uma frase antes de salvar.");
+      return;
+    }
+
+    setIsSaving(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch("/api/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shelfItemId: item.id,
+          text: quoteText.trim(),
+          location: quoteLocation.trim() || null,
+          isFavorite: quoteFavorite,
+        }),
+      });
+
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        quote?: ShelfItemDetail["quotes"][number];
+      };
+
+      if (!response.ok || !data.ok || !data.quote) {
+        setErrorMessage(data.error ?? "Não foi possível salvar a frase.");
+        return;
+      }
+
+      const createdQuote = data.quote;
+      setItem((prev) => ({
+        ...prev,
+        quotes: [createdQuote, ...prev.quotes],
+      }));
+      setQuoteText("");
+      setQuoteLocation("");
+    } catch {
+      setErrorMessage("Erro de conexão ao salvar a frase.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleToggleQuoteFavorite(quoteId: string, nextValue: boolean) {
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isFavorite: nextValue }),
+      });
+      if (!response.ok) return;
+      setItem((prev) => ({
+        ...prev,
+        quotes: prev.quotes.map((q) =>
+          q.id === quoteId ? { ...q, isFavorite: nextValue } : q
+        ),
+      }));
+    } catch {
+      setErrorMessage("Erro ao favoritar frase.");
+    }
+  }
+
+  async function handleDeleteQuote(quoteId: string) {
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) return;
+      setItem((prev) => ({
+        ...prev,
+        quotes: prev.quotes.filter((q) => q.id !== quoteId),
+      }));
+    } catch {
+      setErrorMessage("Erro ao remover frase.");
     }
   }
 
@@ -258,6 +355,61 @@ export function ShelfItemDetailView({
               </button>
             );
           })}
+        </div>
+
+        {/* Favorito e avaliação por estrelas (1 a 5) */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+          <div className="flex items-center gap-1" role="group" aria-label="Avaliação em estrelas">
+            {[1, 2, 3, 4, 5].map((star) => {
+              const filled = item.rating !== null && star <= item.rating;
+              return (
+                <button
+                  key={star}
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() =>
+                    void patchItem({
+                      rating: item.rating === star ? null : star,
+                    })
+                  }
+                  aria-label={`Avaliar com ${star} ${star === 1 ? "estrela" : "estrelas"}`}
+                  aria-pressed={filled}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl transition-transform active:scale-90"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill={filled ? "currentColor" : "none"}
+                    stroke="currentColor"
+                    strokeWidth={1.8}
+                    className={`h-6 w-6 ${
+                      filled
+                        ? "text-accent drop-shadow-xs"
+                        : "text-ink-muted/60"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z" />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => void patchItem({ isFavorite: !item.isFavorite })}
+            aria-pressed={item.isFavorite}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-2xl border px-4 py-2 text-xs font-extrabold transition-colors ${
+              item.isFavorite
+                ? "border-accent bg-accent text-accent-ink"
+                : "border-border bg-bg text-ink"
+            }`}
+          >
+            <span>{item.isFavorite ? "★" : "☆"}</span>
+            <span>{item.isFavorite ? "Obra favorita" : "Favoritar"}</span>
+          </button>
         </div>
 
         {item.work.synopsis && (
@@ -471,6 +623,136 @@ export function ShelfItemDetailView({
           </button>
         </form>
       )}
+
+      {/* Anotações pessoais */}
+      <form
+        onSubmit={(e) => void handleSaveNotes(e)}
+        className="flex flex-col gap-3 rounded-3xl border border-border bg-surface p-5 shadow-cozy"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-serif text-lg font-semibold text-ink">
+            Minhas anotações
+          </h2>
+          {notesSaved && (
+            <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-accent-ink">
+              Salva!
+            </span>
+          )}
+        </div>
+        <textarea
+          rows={3}
+          maxLength={4000}
+          value={notesText}
+          onChange={(e) => {
+            setNotesText(e.target.value);
+            if (notesSaved) setNotesSaved(false);
+          }}
+          placeholder="Escreva suas impressões sobre a história, personagens ou onde você parou..."
+          className="rounded-2xl border border-border bg-bg p-3.5 text-sm text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="min-h-11 self-end rounded-2xl bg-primary px-5 text-sm font-bold text-white shadow-cozy transition-transform active:scale-95 disabled:opacity-60"
+        >
+          {isSaving ? "Salvando..." : "Salvar anotação"}
+        </button>
+      </form>
+
+      {/* Frases favoritas e citações */}
+      <section className="rounded-3xl border border-border bg-surface p-5 shadow-cozy">
+        <h2 className="font-serif text-lg font-semibold text-ink">
+          Frases marcantes
+        </h2>
+
+        <form
+          onSubmit={(e) => void handleAddQuote(e)}
+          className="mt-3 flex flex-col gap-2.5"
+        >
+          <textarea
+            rows={2}
+            maxLength={2000}
+            value={quoteText}
+            onChange={(e) => setQuoteText(e.target.value)}
+            placeholder="Digite uma frase ou trecho para guardar..."
+            className="rounded-2xl border border-border bg-bg p-3 text-sm text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              maxLength={80}
+              value={quoteLocation}
+              onChange={(e) => setQuoteLocation(e.target.value)}
+              placeholder={`Ex.: ${unitMeta.short} 42`}
+              className="min-h-11 flex-1 rounded-2xl border border-border bg-bg px-3.5 text-xs font-semibold text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setQuoteFavorite((prev) => !prev)}
+              aria-pressed={quoteFavorite}
+              className={`min-h-11 rounded-2xl border px-3 text-xs font-extrabold ${
+                quoteFavorite
+                  ? "border-accent bg-accent text-accent-ink"
+                  : "border-border bg-bg text-ink-muted"
+              }`}
+            >
+              {quoteFavorite ? "★ Favorita" : "☆ Normal"}
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="min-h-11 rounded-2xl bg-primary-soft px-4 text-xs font-extrabold text-primary"
+            >
+              Guardar frase
+            </button>
+          </div>
+        </form>
+
+        {item.quotes.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-2.5">
+            {item.quotes.map((q) => (
+              <li
+                key={q.id}
+                className="rounded-2xl border border-border/80 bg-bg p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      q.isFavorite
+                        ? "bg-accent text-accent-ink"
+                        : "bg-primary-soft text-primary"
+                    }`}
+                  >
+                    {q.location || "Trecho salvo"}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleToggleQuoteFavorite(q.id, !q.isFavorite)
+                      }
+                      aria-label="Alternar favorito da frase"
+                      className="min-h-9 min-w-9 rounded-lg text-xs font-bold text-ink"
+                    >
+                      {q.isFavorite ? "★" : "☆"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteQuote(q.id)}
+                      className="min-h-9 rounded-lg px-2 text-xs font-bold text-ink-muted hover:text-ink"
+                    >
+                      Apagar
+                    </button>
+                  </div>
+                </div>
+                <blockquote className="mt-2 font-serif text-base leading-relaxed text-ink">
+                  &ldquo;{q.text}&rdquo;
+                </blockquote>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* Histórico de progresso (`progress_logs`) */}
       <section className="rounded-3xl border border-border bg-surface p-5 shadow-cozy">

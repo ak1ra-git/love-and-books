@@ -1,32 +1,29 @@
 import { Suspense } from "react";
+import { RecommendationsView } from "@/components/recommendations-view";
 import { requireProfile } from "@/lib/auth/current-profile";
+import { getRecommendationsData } from "@/lib/couple/queries";
 
 async function RecomendacoesContent() {
-  await requireProfile();
+  const profile = await requireProfile();
+  const data = await getRecommendationsData(profile.id);
 
   return (
-    <div className="flex flex-col gap-5">
-      <section>
-        <h1 className="font-serif text-3xl font-semibold text-ink">
-          Recomendações ✧
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Obras que um gostaria de indicar para o outro. Em breve na Fase 6.
-        </p>
-      </section>
-      <div className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
-        <p className="text-sm leading-relaxed text-ink-muted">
-          Indique livros, e-books, mangás e manhwas com um recadinho especial e
-          aceite sugestões direto para a sua estante.
-        </p>
-      </div>
-    </div>
+    <RecommendationsView
+      partnerName={data.partnerName}
+      initialReceived={data.received}
+      initialSent={data.sent}
+      myWorks={data.myWorks}
+    />
   );
 }
 
 export default function RecomendacoesPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
+      }
+    >
       <RecomendacoesContent />
     </Suspense>
   );

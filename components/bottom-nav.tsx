@@ -111,7 +111,7 @@ export function BottomNav() {
         {NAV_ITEMS.map((item) => {
           const isActive =
             item.href === "/"
-              ? pathname === "/"
+              ? pathname === "/" || pathname.startsWith("/item/")
               : pathname.startsWith(item.href);
 
           return (

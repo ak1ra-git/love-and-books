@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { getOfflineWriteError } from "@/lib/network";
 import {
   getDefaultUnitForType,
   PUBLICATION_STATUS_LABELS,
@@ -63,6 +64,11 @@ export function ManualAddForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return;
+    }
     if (!title.trim()) {
       setErrorMessage("Informe o título da obra.");
       return;

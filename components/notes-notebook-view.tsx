@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { getOfflineWriteError } from "@/lib/network";
 import type { NotebookQuote, ShelfItemSummary } from "@/lib/shelf/queries";
 
 interface NotesNotebookViewProps {
@@ -41,6 +42,11 @@ export function NotesNotebookView({
 
   async function handleCreateQuote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return;
+    }
     if (!selectedShelfItemId) {
       setErrorMessage("Adicione uma obra à estante antes de salvar frases.");
       return;
@@ -101,6 +107,11 @@ export function NotesNotebookView({
   }
 
   async function handleToggleFavorite(quoteId: string, nextValue: boolean) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return;
+    }
     try {
       const response = await fetch(`/api/quotes/${quoteId}`, {
         method: "PATCH",
@@ -120,6 +131,11 @@ export function NotesNotebookView({
   }
 
   async function handleDeleteQuote(quoteId: string) {
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setErrorMessage(offlineError);
+      return;
+    }
     try {
       const response = await fetch(`/api/quotes/${quoteId}`, {
         method: "DELETE",
@@ -295,6 +311,12 @@ export function NotesNotebookView({
             Quando ler algo especial, salve aqui com a página ou capítulo para
             relembrar depois.
           </p>
+          <Link
+            href="/estante"
+            className="mt-4 inline-flex min-h-11 items-center rounded-2xl bg-primary-soft px-5 text-xs font-extrabold text-primary"
+          >
+            Ir para Minha Estante
+          </Link>
         </div>
       ) : (
         <ul className="flex flex-col gap-3.5">

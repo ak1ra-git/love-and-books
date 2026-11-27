@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WorkCover } from "@/components/work-cover";
 import type { GoalsPageData } from "@/lib/goals/analytics";
+import { getOfflineWriteError } from "@/lib/network";
 import { WORK_TYPE_LABELS, WORK_TYPES } from "@/lib/shelf/constants";
 
 interface GoalsViewProps {
@@ -43,6 +44,11 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
 
   async function handleSaveGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const offlineError = getOfflineWriteError();
+    if (offlineError) {
+      setGoalFeedback(offlineError);
+      return;
+    }
     const parsed = Number(targetInput);
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > 999) {
       setGoalFeedback("Informe um número inteiro entre 1 e 999.");

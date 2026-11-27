@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { ManualAddForm } from "@/components/manual-add-form";
+import { AddWorkHub } from "@/components/add-work-hub";
 import { requireProfile } from "@/lib/auth/current-profile";
 
 async function AdicionarContent() {
   await requireProfile();
 
-  return <ManualAddForm />;
+  return <AddWorkHub />;
 }
 
 export default function AdicionarPage() {

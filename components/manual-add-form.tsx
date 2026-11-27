@@ -18,16 +18,20 @@ import {
   type WorkUnit,
 } from "@/lib/shelf/constants";
 
+interface ManualAddFormProps {
+  initialTitle?: string;
+}
+
 /**
  * Formulário mobile-first para cadastro manual de livros, e-books, mangás e manhwas.
  */
-export function ManualAddForm() {
+export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
   const router = useRouter();
   const [type, setType] = useState<WorkType>("book");
   const [unit, setUnit] = useState<WorkUnit>("page");
   const [unitTouched, setUnitTouched] = useState(false);
 
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [author, setAuthor] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
   const [total, setTotal] = useState("");

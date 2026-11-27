@@ -98,6 +98,10 @@ const NAV_ITEMS: NavItem[] = [
 export function BottomNav() {
   const pathname = usePathname();
 
+  if (pathname === "/entrar") {
+    return null;
+  }
+
   return (
     <nav
       aria-label="Navegação principal"

@@ -1,19 +1,22 @@
 import { Suspense } from "react";
+import { CoupleSpaceView } from "@/components/couple-space-view";
 import { requireProfile } from "@/lib/auth/current-profile";
+import { getCoupleOverview } from "@/lib/couple/queries";
 
 async function CasalContent() {
-  await requireProfile();
+  const profile = await requireProfile();
+  const data = await getCoupleOverview(profile.id);
 
-  return (
-    <section className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
-      <h1 className="font-serif text-2xl font-semibold text-primary">Casal</h1>
-    </section>
-  );
+  return <CoupleSpaceView data={data} />;
 }
 
 export default function CasalPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
+      }
+    >
       <CasalContent />
     </Suspense>
   );

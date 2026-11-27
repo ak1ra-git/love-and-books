@@ -1,32 +1,29 @@
 import { Suspense } from "react";
+import { DuoReadingsView } from "@/components/duo-readings-view";
 import { requireProfile } from "@/lib/auth/current-profile";
+import { getDuoReadingsData } from "@/lib/couple/queries";
 
 async function DuplaContent() {
-  await requireProfile();
+  // Valida a sessão antes de consultar o banco para que o Next.js 16 não tente pré-renderizar sem cookies.
+  const profile = await requireProfile();
+  const data = await getDuoReadingsData();
 
   return (
-    <div className="flex flex-col gap-5">
-      <section>
-        <h1 className="font-serif text-3xl font-semibold text-ink">
-          Leitura em Dupla ♡
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          A mesma história, duas perspectivas. Em breve na Fase 6.
-        </p>
-      </section>
-      <div className="rounded-3xl border border-border bg-surface p-6 shadow-cozy">
-        <p className="text-sm leading-relaxed text-ink-muted">
-          Aqui vocês poderão escolher um livro ou mangá para ler juntos,
-          acompanhar o progresso combinado e trocar comentários sem spoilers.
-        </p>
-      </div>
-    </div>
+    <DuoReadingsView
+      currentProfileId={profile.id}
+      initialReadings={data.readings}
+      availableWorks={data.availableWorks}
+    />
   );
 }
 
 export default function DuplaPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="h-80 animate-pulse rounded-3xl border border-border bg-surface p-6 shadow-cozy" />
+      }
+    >
       <DuplaContent />
     </Suspense>
   );

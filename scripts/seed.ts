@@ -12,8 +12,13 @@ if (existsSync(envLocalPath)) {
   process.loadEnvFile(envPath);
 }
 
+import {
+  COUPLE_PIN_SETTING_KEY,
+  hashPin,
+  validatePinFormat,
+} from "@/lib/auth/pin";
 import { getDb } from "@/lib/db/client";
-import { profiles } from "@/lib/db/schema";
+import { appSettings, profiles } from "@/lib/db/schema";
 
 // Troque aqui os nomes dos perfis do casal antes de rodar `npm run db:seed`
 // (ou atualize direto no banco depois pela interface/Drizzle Studio).
@@ -44,6 +49,35 @@ async function seed() {
     console.log(
       "Perfis criados:",
       inserted.map((p) => `${p.name} (${p.color})`).join(", ")
+    );
+  }
+
+  // Opcional: se COUPLE_PIN estiver definido no ambiente, grava o hash inicial do PIN.
+  const initialPin = process.env.COUPLE_PIN?.trim();
+  if (initialPin) {
+    if (!validatePinFormat(initialPin)) {
+      throw new Error(
+        "COUPLE_PIN inválido no ambiente: use apenas de 4 a 6 dígitos numéricos."
+      );
+    }
+
+    const [insertedPin] = await db
+      .insert(appSettings)
+      .values({
+        key: COUPLE_PIN_SETTING_KEY,
+        value: hashPin(initialPin),
+      })
+      .onConflictDoNothing({ target: appSettings.key })
+      .returning();
+
+    if (insertedPin) {
+      console.log("PIN inicial do casal salvo com segurança em app_settings.");
+    } else {
+      console.log("PIN do casal já estava configurado em app_settings.");
+    }
+  } else {
+    console.log(
+      "COUPLE_PIN não definido: o PIN do casal poderá ser criado no primeiro acesso em /entrar."
     );
   }
 }

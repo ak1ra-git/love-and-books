@@ -225,6 +225,16 @@ export const appSettings = pgTable("app_settings", {
     .notNull(),
 });
 
+// Controle persistente de tentativas de PIN (proteção contra força bruta em ambiente serverless).
+export const pinAttempts = pgTable("pin_attempts", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").default(0).notNull(),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 // --- Relações do Drizzle para queries relacionais tipadas ---
 
 export const profilesRelations = relations(profiles, ({ many }) => ({

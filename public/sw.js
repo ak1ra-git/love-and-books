@@ -1,7 +1,7 @@
 // Incrementar a versão do cache sempre que o app shell ou offline.html mudarem.
-const CACHE_NAME = "love-and-books-v1";
+const CACHE_NAME = "love-and-books-v2";
 const OFFLINE_URL = "/offline.html";
-const APP_SHELL = ["/", OFFLINE_URL, "/manifest.webmanifest"];
+const APP_SHELL = [OFFLINE_URL, "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -38,10 +38,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Nunca faz cache de rotas de API (como /api/health e futuro login por PIN)
+  // Nunca faz cache de rotas de API (/api/health, /api/auth/*), tela de login (/entrar)
   // nem de payloads internos do React Server Components (_rsc / header RSC).
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname === "/entrar" ||
     url.searchParams.has("_rsc") ||
     request.headers.get("rsc") === "1"
   ) {
@@ -49,10 +50,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Estratégia rede primeiro, cache como reserva.
+  // Não grava respostas redirecionadas (ex.: redirecionamento para /entrar sem sessão).
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
-        if (networkResponse.ok && networkResponse.type === "basic") {
+        if (
+          networkResponse.ok &&
+          !networkResponse.redirected &&
+          networkResponse.type === "basic"
+        ) {
           const responseClone = networkResponse.clone();
           caches
             .open(CACHE_NAME)

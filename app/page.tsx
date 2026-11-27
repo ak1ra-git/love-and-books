@@ -1,26 +1,31 @@
 import { Suspense } from "react";
-import { ShelfView } from "@/components/shelf-view";
+import { DashboardView } from "@/components/dashboard-view";
 import { requireProfile } from "@/lib/auth/current-profile";
-import { getShelfItemsForProfile } from "@/lib/shelf/queries";
+import { getDashboardData } from "@/lib/shelf/queries";
 
-async function EstanteContent() {
+async function DashboardContent() {
   const profile = await requireProfile();
-  const items = await getShelfItemsForProfile(profile.id);
+  const data = await getDashboardData(profile.id);
 
-  return <ShelfView profileName={profile.name} initialItems={items} />;
+  return <DashboardView profileName={profile.name} data={data} />;
 }
 
 export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="grid grid-cols-2 gap-3.5">
-          <div className="aspect-[2/3] animate-pulse rounded-3xl border border-border bg-surface shadow-cozy" />
-          <div className="aspect-[2/3] animate-pulse rounded-3xl border border-border bg-surface shadow-cozy" />
+        <div className="flex flex-col gap-5">
+          <div className="h-36 animate-pulse rounded-3xl border border-border bg-surface shadow-cozy" />
+          <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+            <div className="h-24 animate-pulse rounded-2xl border border-border bg-surface" />
+          </div>
         </div>
       }
     >
-      <EstanteContent />
+      <DashboardContent />
     </Suspense>
   );
 }

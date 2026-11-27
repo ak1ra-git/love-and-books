@@ -1,7 +1,16 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { progressLogs, shelfItems, works } from "@/lib/db/schema";
 import {
+  duoReadings,
+  goals,
+  profiles,
+  progressLogs,
+  recommendations,
+  shelfItems,
+  works,
+} from "@/lib/db/schema";
+import {
+  calculateProgressPercent,
   isValidUuid,
   type PublicationStatus,
   type ShelfStatus,
@@ -13,6 +22,7 @@ export interface ShelfItemSummary {
   id: string;
   status: ShelfStatus;
   currentProgress: number;
+  isFavorite: boolean;
   updatedAt: string;
   work: {
     id: string;
@@ -27,11 +37,15 @@ export interface ShelfItemSummary {
 }
 
 export interface ShelfItemDetail extends ShelfItemSummary {
+  notes: string | null;
   startedAt: string | null;
   finishedAt: string | null;
   work: ShelfItemSummary["work"] & {
     source: "google_books" | "anilist" | "manual";
     isbn: string | null;
+    synopsis: string | null;
+    publisher: string | null;
+    publishedYear: string | null;
   };
   logs: {
     id: string;
@@ -39,6 +53,47 @@ export interface ShelfItemDetail extends ShelfItemSummary {
     toValue: number;
     createdAt: string;
   }[];
+}
+
+export interface PartnerReadingSnapshot {
+  profileId: string;
+  name: string;
+  color: "purple" | "yellow";
+  currentTitle: string | null;
+  currentPercent: number | null;
+  currentProgressText: string | null;
+}
+
+export interface DashboardRecommendationItem {
+  id: string;
+  fromName: string;
+  workTitle: string;
+  workAuthor: string | null;
+  workCoverUrl: string | null;
+  workType: WorkType;
+}
+
+export interface DashboardData {
+  items: ShelfItemSummary[];
+  stats: {
+    total: number;
+    reading: number;
+    done: number;
+    want: number;
+  };
+  goal: {
+    year: number;
+    target: number;
+    doneCount: number;
+  };
+  partners: PartnerReadingSnapshot[];
+  recommendations: DashboardRecommendationItem[];
+  activeDuo: {
+    id: string;
+    title: string;
+    author: string | null;
+    combinedPercent: number | null;
+  } | null;
 }
 
 /**
@@ -54,6 +109,7 @@ export async function getShelfItemsForProfile(
       id: shelfItems.id,
       status: shelfItems.status,
       currentProgress: shelfItems.currentProgress,
+      isFavorite: shelfItems.isFavorite,
       updatedAt: shelfItems.updatedAt,
       work: {
         id: works.id,
@@ -96,6 +152,8 @@ export async function getShelfItemDetailForProfile(
       id: shelfItems.id,
       status: shelfItems.status,
       currentProgress: shelfItems.currentProgress,
+      isFavorite: shelfItems.isFavorite,
+      notes: shelfItems.notes,
       startedAt: shelfItems.startedAt,
       finishedAt: shelfItems.finishedAt,
       updatedAt: shelfItems.updatedAt,
@@ -110,6 +168,9 @@ export async function getShelfItemDetailForProfile(
         publicationStatus: works.publicationStatus,
         source: works.source,
         isbn: works.isbn,
+        synopsis: works.synopsis,
+        publisher: works.publisher,
+        publishedYear: works.publishedYear,
       },
     })
     .from(shelfItems)
@@ -139,6 +200,8 @@ export async function getShelfItemDetailForProfile(
     id: item.id,
     status: item.status,
     currentProgress: item.currentProgress,
+    isFavorite: item.isFavorite,
+    notes: item.notes,
     startedAt: item.startedAt ? item.startedAt.toISOString() : null,
     finishedAt: item.finishedAt ? item.finishedAt.toISOString() : null,
     updatedAt: item.updatedAt.toISOString(),
@@ -147,5 +210,166 @@ export async function getShelfItemDetailForProfile(
       ...log,
       createdAt: log.createdAt.toISOString(),
     })),
+  };
+}
+
+/**
+ * Reúne os dados reais do Dashboard inicial (Início) a partir do Postgres.
+ */
+export async function getDashboardData(
+  profileId: string
+): Promise<DashboardData> {
+  const db = getDb();
+  const currentYear = new Date().getFullYear();
+
+  const [
+    myItems,
+    allProfiles,
+    allReadingItems,
+    goalRow,
+    receivedRecs,
+    duoRow,
+  ] = await Promise.all([
+    getShelfItemsForProfile(profileId),
+    db
+      .select({
+        id: profiles.id,
+        name: profiles.name,
+        color: profiles.color,
+      })
+      .from(profiles)
+      .orderBy(asc(profiles.createdAt)),
+    db
+      .select({
+        profileId: shelfItems.profileId,
+        currentProgress: shelfItems.currentProgress,
+        workTitle: works.title,
+        workTotal: works.total,
+        workUnit: works.unit,
+      })
+      .from(shelfItems)
+      .innerJoin(works, eq(shelfItems.workId, works.id))
+      .where(eq(shelfItems.status, "reading"))
+      .orderBy(desc(shelfItems.updatedAt)),
+    db
+      .select({ target: goals.target })
+      .from(goals)
+      .where(
+        and(eq(goals.profileId, profileId), eq(goals.year, currentYear))
+      )
+      .limit(1),
+    db
+      .select({
+        id: recommendations.id,
+        fromName: profiles.name,
+        workTitle: works.title,
+        workAuthor: works.author,
+        workCoverUrl: works.coverUrl,
+        workType: works.type,
+      })
+      .from(recommendations)
+      .innerJoin(profiles, eq(recommendations.fromProfileId, profiles.id))
+      .innerJoin(works, eq(recommendations.workId, works.id))
+      .where(
+        and(
+          eq(recommendations.toProfileId, profileId),
+          eq(recommendations.status, "new")
+        )
+      )
+      .orderBy(desc(recommendations.createdAt))
+      .limit(3),
+    db
+      .select({
+        id: duoReadings.id,
+        workId: works.id,
+        title: works.title,
+        author: works.author,
+        total: works.total,
+      })
+      .from(duoReadings)
+      .innerJoin(works, eq(duoReadings.workId, works.id))
+      .where(eq(duoReadings.isActive, true))
+      .orderBy(desc(duoReadings.createdAt))
+      .limit(1),
+  ]);
+
+  const stats = {
+    total: myItems.length,
+    reading: myItems.filter((i) => i.status === "reading").length,
+    done: myItems.filter((i) => i.status === "done").length,
+    want: myItems.filter((i) => i.status === "want").length,
+  };
+
+  const partners: PartnerReadingSnapshot[] = allProfiles.map((p) => {
+    const active = allReadingItems.find((r) => r.profileId === p.id);
+    if (!active) {
+      return {
+        profileId: p.id,
+        name: p.name,
+        color: p.color,
+        currentTitle: null,
+        currentPercent: null,
+        currentProgressText: null,
+      };
+    }
+
+    const percent = calculateProgressPercent(
+      active.currentProgress,
+      active.workTotal
+    );
+    const shortUnit =
+      active.workUnit === "chapter"
+        ? "Cap."
+        : active.workUnit === "volume"
+          ? "Vol."
+          : "Pág.";
+
+    return {
+      profileId: p.id,
+      name: p.name,
+      color: p.color,
+      currentTitle: active.workTitle,
+      currentPercent: percent,
+      currentProgressText: active.workTotal
+        ? `${shortUnit} ${active.currentProgress} de ${active.workTotal}`
+        : `${shortUnit} ${active.currentProgress}`,
+    };
+  });
+
+  let activeDuo: DashboardData["activeDuo"] = null;
+  if (duoRow[0]) {
+    const duo = duoRow[0];
+    const duoShelfRows = await db
+      .select({ currentProgress: shelfItems.currentProgress })
+      .from(shelfItems)
+      .where(eq(shelfItems.workId, duo.workId));
+
+    let combinedPercent: number | null = null;
+    if (duo.total && duo.total > 0 && duoShelfRows.length > 0) {
+      const avg =
+        duoShelfRows.reduce((acc, row) => acc + row.currentProgress, 0) /
+        duoShelfRows.length;
+      combinedPercent = Math.min(100, Math.round((avg / duo.total) * 100));
+    }
+
+    activeDuo = {
+      id: duo.id,
+      title: duo.title,
+      author: duo.author,
+      combinedPercent,
+    };
+  }
+
+  return {
+    items: myItems,
+    stats,
+    goal: {
+      year: currentYear,
+      target: goalRow[0]?.target ?? 12,
+      doneCount: stats.done,
+    },
+    partners,
+    recommendations: receivedRecs,
+    activeDuo,
   };
 }

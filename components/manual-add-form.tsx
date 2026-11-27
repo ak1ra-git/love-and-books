@@ -97,7 +97,7 @@ export function ManualAddForm({ initialTitle = "" }: ManualAddFormProps) {
         return;
       }
 
-      router.push("/");
+      router.push("/estante");
       router.refresh();
     } catch {
       setErrorMessage("Erro de conexão ao salvar a obra.");

@@ -14,7 +14,9 @@ interface GoogleBookVolume {
   volumeInfo?: {
     title?: string;
     authors?: string[];
+    publisher?: string;
     publishedDate?: string;
+    description?: string;
     pageCount?: number;
     industryIdentifiers?: GoogleBookIdentifier[];
     imageLinks?: {
@@ -75,6 +77,8 @@ function mapVolumeToResult(volume: GoogleBookVolume): ExternalWorkResult | null 
     unit: "page",
     publicationStatus: null,
     year: info.publishedDate ? info.publishedDate.slice(0, 4) : null,
+    synopsis: info.description?.trim() ? info.description.trim() : null,
+    publisher: info.publisher?.trim() ? info.publisher.trim() : null,
   };
 }
 

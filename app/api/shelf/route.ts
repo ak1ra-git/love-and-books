@@ -98,6 +98,19 @@ export async function POST(request: NextRequest) {
   const isbnRaw = typeof body.isbn === "string" ? body.isbn.trim() : "";
   const isbn = isbnRaw.length > 0 ? isbnRaw.slice(0, 32) : null;
 
+  const synopsisRaw =
+    typeof body.synopsis === "string" ? body.synopsis.trim() : "";
+  const synopsis = synopsisRaw.length > 0 ? synopsisRaw.slice(0, 4000) : null;
+
+  const publisherRaw =
+    typeof body.publisher === "string" ? body.publisher.trim() : "";
+  const publisher = publisherRaw.length > 0 ? publisherRaw.slice(0, 160) : null;
+
+  const publishedYearRaw =
+    typeof body.publishedYear === "string" ? body.publishedYear.trim() : "";
+  const publishedYear =
+    publishedYearRaw.length > 0 ? publishedYearRaw.slice(0, 16) : null;
+
   const coverCheck = parseSafeCoverUrl(body.coverUrl);
   if (!coverCheck.ok) {
     return NextResponse.json(
@@ -192,6 +205,9 @@ export async function POST(request: NextRequest) {
           total,
           unit,
           publicationStatus,
+          synopsis,
+          publisher,
+          publishedYear,
         })
         .onConflictDoUpdate({
           target: [works.source, works.externalId],
@@ -202,6 +218,9 @@ export async function POST(request: NextRequest) {
             isbn,
             total,
             publicationStatus,
+            synopsis,
+            publisher,
+            publishedYear,
           },
         })
         .returning({ id: works.id });

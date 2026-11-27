@@ -155,14 +155,14 @@ export function ShelfItemDetailView({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
         <Link
-          href="/"
+          href="/estante"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-border bg-surface px-3.5 py-2 text-sm font-bold text-primary shadow-cozy transition-transform active:scale-95"
         >
           <span aria-hidden="true">←</span>
-          <span>Estante</span>
+          <span>Minha Estante</span>
         </Link>
 
         <button
@@ -192,6 +192,13 @@ export function ShelfItemDetailView({
               {item.work.author && (
                 <p className="mt-1 text-sm font-semibold text-ink-muted">
                   {item.work.author}
+                </p>
+              )}
+              {(item.work.publisher || item.work.publishedYear) && (
+                <p className="mt-1 text-xs text-ink-muted">
+                  {[item.work.publisher, item.work.publishedYear]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
               {item.work.publicationStatus && (
@@ -252,6 +259,17 @@ export function ShelfItemDetailView({
             );
           })}
         </div>
+
+        {item.work.synopsis && (
+          <div className="mt-5 border-t border-border/70 pt-4">
+            <h2 className="text-xs font-bold tracking-wide text-ink-muted uppercase">
+              Sinopse
+            </h2>
+            <p className="mt-1.5 line-clamp-5 text-sm leading-relaxed text-ink-muted">
+              {item.work.synopsis}
+            </p>
+          </div>
+        )}
       </section>
 
       {errorMessage && (

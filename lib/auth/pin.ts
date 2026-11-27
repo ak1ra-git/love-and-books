@@ -11,6 +11,7 @@ if (typeof window !== "undefined") {
 }
 
 export const COUPLE_PIN_SETTING_KEY = "couple_pin_hash";
+export const SESSION_VERSION_SETTING_KEY = "session_version";
 
 // Novos PINs exigem exatamente 6 dígitos numéricos; o login aceita 4–6 para compatibilidade legada.
 const NEW_PIN_PATTERN = /^\d{6}$/;

@@ -8,20 +8,19 @@ const PUBLIC_AUTH_PATH = "/entrar";
 
 /**
  * Proxy (antigo middleware) executado antes da renderização das rotas de página.
- * Verifica otimisticamente a assinatura do cookie de sessão sem consultar o banco;
- * a validação definitiva do perfil continua no servidor em `getCurrentProfile()`.
+ * Verifica otimisticamente a assinatura do cookie para redirecionar quem não tem sessão.
+ * O redirecionamento de `/entrar` para `/` ocorre no Server Component da página `/entrar`
+ * após validar também `session_version` no banco, evitando loops caso o PIN tenha sido trocado.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const session = await verifySessionToken(rawToken);
 
   if (pathname === PUBLIC_AUTH_PATH) {
-    if (session) {
-      return NextResponse.redirect(new URL("/", request.url));
-    }
     return NextResponse.next();
   }
+
+  const rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const session = await verifySessionToken(rawToken);
 
   if (!session) {
     const loginUrl = new URL(PUBLIC_AUTH_PATH, request.url);
@@ -36,6 +35,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|.*\\.png$|sw\\.js$|offline\\.html$|manifest\\.webmanifest$|favicon\\.ico$).*)",
+    "/((?!api|_next/static|_next/image|.*\\.png$|sw\\.js$|offline\\.html$|manifest\\.webmanifest$|icon\\.svg$|favicon\\.ico$).*)",
   ],
 };

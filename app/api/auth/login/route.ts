@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentSessionVersion } from "@/lib/auth/current-profile";
 import {
   COUPLE_PIN_SETTING_KEY,
   DUMMY_SCRYPT_HASH,
@@ -199,9 +200,11 @@ export async function POST(request: NextRequest) {
 
     await resetPinRateLimit(clientIp);
 
+    const sessionVersion = await getCurrentSessionVersion();
     const token = await signSessionToken({
       profileId: profile.id,
       color: profile.color,
+      sv: sessionVersion,
     });
 
     const response = NextResponse.json(

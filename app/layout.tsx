@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito } from "next/font/google";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebarServer } from "@/components/app-sidebar-server";
 import { BottomNav } from "@/components/bottom-nav";
 import { SwRegister } from "@/components/sw-register";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -74,7 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SwRegister />
           <div className="flex min-h-dvh w-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[calc(5.25rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] md:pb-0">
             <Suspense fallback={null}>
-              <AppSidebar />
+              <AppSidebarServer />
             </Suspense>
 
             <div className="flex min-w-0 flex-1 flex-col">

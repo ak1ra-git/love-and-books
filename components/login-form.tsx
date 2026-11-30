@@ -119,7 +119,7 @@ export function LoginForm({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-6 shadow-cozy"
+      className="animate-cozy-in flex flex-col gap-5 rounded-3xl border border-border bg-surface p-6 shadow-cozy"
     >
       <div>
         <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 text-xs font-extrabold text-accent-ink">

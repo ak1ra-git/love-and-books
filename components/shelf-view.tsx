@@ -122,7 +122,7 @@ export function ShelfView({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="animate-cozy-in flex flex-col gap-5">
       <section className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold tracking-wide text-ink-muted uppercase">
@@ -256,8 +256,8 @@ export function ShelfView({
       )}
 
       {visibleItems.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border border-border bg-surface px-6 py-12 text-center shadow-cozy">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent font-serif text-xl font-bold text-accent-ink">
+        <div className="animate-cozy-pop flex flex-col items-center rounded-3xl border border-border bg-surface px-6 py-12 text-center shadow-cozy">
+          <span className="animate-cozy-float inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent font-serif text-xl font-bold text-accent-ink">
             ♡
           </span>
           <h2 className="mt-4 font-serif text-xl font-semibold text-ink">
@@ -277,7 +277,7 @@ export function ShelfView({
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {visibleItems.map((item) => {
+          {visibleItems.map((item, idx) => {
             const percent = calculateProgressPercent(
               item.currentProgress,
               item.work.total
@@ -295,7 +295,8 @@ export function ShelfView({
             return (
               <article
                 key={item.id}
-                className="flex flex-col rounded-2xl border border-border bg-surface p-2.5 shadow-cozy transition-transform duration-200 hover:-translate-y-0.5"
+                style={{ animationDelay: `${Math.min(idx, 10) * 35}ms` }}
+                className="animate-cozy-in flex flex-col rounded-2xl border border-border bg-surface p-2.5 shadow-cozy transition-all duration-200 hover:-translate-y-1 hover:border-primary/40"
               >
                 <Link
                   href={`/item/${item.id}`}
@@ -344,7 +345,7 @@ export function ShelfView({
                       {percent !== null && item.status === "reading" && (
                         <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-primary-soft">
                           <div
-                            className="h-full rounded-full bg-primary transition-all"
+                            className="animate-cozy-bar-x h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                             style={{ width: `${percent}%` }}
                           />
                         </div>
@@ -369,7 +370,7 @@ export function ShelfView({
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
-          {visibleItems.map((item) => {
+          {visibleItems.map((item, idx) => {
             const percent = calculateProgressPercent(
               item.currentProgress,
               item.work.total
@@ -387,7 +388,8 @@ export function ShelfView({
             return (
               <li
                 key={item.id}
-                className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-3 shadow-cozy"
+                style={{ animationDelay: `${Math.min(idx, 10) * 30}ms` }}
+                className="animate-cozy-in group flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-3 shadow-cozy transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40"
               >
                 <Link href={`/item/${item.id}`} className="w-16 shrink-0">
                   <WorkCover
@@ -428,7 +430,7 @@ export function ShelfView({
                   {percent !== null && item.status === "reading" && (
                     <div className="mt-2 h-2 max-w-xs overflow-hidden rounded-full bg-primary-soft">
                       <div
-                        className="h-full rounded-full bg-primary"
+                        className="animate-cozy-bar-x h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                         style={{ width: `${percent}%` }}
                       />
                     </div>

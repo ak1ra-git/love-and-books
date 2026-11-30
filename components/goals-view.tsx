@@ -92,7 +92,7 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="animate-cozy-in flex flex-col gap-6">
       <section>
         <h1 className="font-serif text-3xl font-semibold text-ink">
           Metas &amp; Conquistas
@@ -140,7 +140,7 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
 
           <div className="mt-3 h-3.5 w-full overflow-hidden rounded-full bg-bg">
             <div
-              className={`h-full rounded-full transition-all ${
+              className={`animate-cozy-bar-x h-full rounded-full transition-[width] duration-700 ease-out ${
                 goalHit ? "bg-accent" : "bg-primary"
               }`}
               style={{ width: `${goalPercent}%` }}
@@ -256,12 +256,13 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.achievements.map((item) => (
+          {data.achievements.map((item, idx) => (
             <div
               key={item.id}
-              className={`flex items-start gap-3 rounded-2xl border p-3.5 transition-colors ${
+              style={{ animationDelay: `${idx * 40}ms` }}
+              className={`animate-cozy-in flex items-start gap-3 rounded-2xl border p-3.5 transition-all duration-200 hover:-translate-y-0.5 ${
                 item.unlocked
-                  ? "border-accent bg-accent/15"
+                  ? "border-accent bg-accent/15 shadow-xs"
                   : "border-border bg-bg/50 opacity-75"
               }`}
             >
@@ -441,7 +442,7 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
               </div>
 
               <div className="grid h-40 grid-cols-12 items-end gap-1.5 sm:gap-2">
-                {yearReview.monthlyBars.map((bar) => {
+                {yearReview.monthlyBars.map((bar, idx) => {
                   const heightPercent =
                     bar.totalScore > 0
                       ? Math.max(12, Math.round((bar.totalScore / maxBarScore) * 100))
@@ -457,14 +458,17 @@ export function GoalsView({ profileName, data }: GoalsViewProps) {
                     >
                       <div className="flex w-full flex-1 items-end justify-center">
                         <div
-                          className={`w-full max-w-[26px] rounded-t-lg transition-all ${
+                          className={`animate-cozy-bar-y w-full max-w-[26px] rounded-t-lg transition-all ${
                             bar.totalScore === 0
                               ? "bg-border/60"
                               : isTop
                                 ? "bg-accent"
                                 : "bg-primary"
                           }`}
-                          style={{ height: `${heightPercent}%` }}
+                          style={{
+                            height: `${heightPercent}%`,
+                            animationDelay: `${idx * 35}ms`,
+                          }}
                         />
                       </div>
                       <span className="text-[10px] font-bold text-ink-muted">

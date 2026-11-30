@@ -82,3 +82,100 @@ body {
 .shadow-cozy-nav {
   box-shadow: var(--shadow-nav);
 }
+
+@keyframes cozy-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cozy-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cozy-bar-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cozy-bar-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes cozy-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cozy-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.18);
+  }
+  45% {
+    transform: scale(0.98);
+  }
+  62% {
+    transform: scale(1.1);
+  }
+}
+
+.animate-cozy-in {
+  animation: cozy-fade-up 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cozy-pop {
+  animation: cozy-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cozy-bar-x {
+  transform-origin: left center;
+  animation: cozy-bar-x 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cozy-bar-y {
+  transform-origin: bottom center;
+  animation: cozy-bar-y 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-cozy-float {
+  animation: cozy-float 4.2s ease-in-out infinite;
+}
+
+.animate-cozy-heart {
+  display: inline-block;
+  animation: cozy-heart 2.4s ease-in-out infinite;
+}

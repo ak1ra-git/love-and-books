@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentSessionVersion } from "@/lib/auth/current-profile";
 import {
   COUPLE_PIN_SETTING_KEY,
   DUMMY_SCRYPT_HASH,
   hashPin,
+  SESSION_VERSION_SETTING_KEY,
   validateNewPinFormat,
   validatePinFormat,
   verifyPinHash,
@@ -73,8 +73,32 @@ export async function POST(request: NextRequest) {
   try {
     const db = getDb();
 
-    // Verifica rate limit antes de consultar ou validar o PIN.
-    const rateLimit = await checkPinRateLimit(clientIp);
+    // Executa rate limit, leitura de configurações (PIN + session_version) e busca do perfil em paralelo
+    // para evitar múltiplos round-trips sequenciais no driver HTTP.
+    const [rateLimit, settingRows, profileRows] = await Promise.all([
+      checkPinRateLimit(clientIp),
+      db
+        .select({ key: appSettings.key, value: appSettings.value })
+        .from(appSettings)
+        .where(
+          inArray(appSettings.key, [
+            COUPLE_PIN_SETTING_KEY,
+            SESSION_VERSION_SETTING_KEY,
+          ])
+        ),
+      isValidUuid(profileId)
+        ? db
+            .select({
+              id: profiles.id,
+              name: profiles.name,
+              color: profiles.color,
+            })
+            .from(profiles)
+            .where(eq(profiles.id, profileId))
+            .limit(1)
+        : Promise.resolve([]),
+    ]);
+
     if (!rateLimit.allowed) {
       return NextResponse.json(
         {
@@ -92,13 +116,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const [existingPin] = await db
-      .select({ value: appSettings.value })
-      .from(appSettings)
-      .where(eq(appSettings.key, COUPLE_PIN_SETTING_KEY))
-      .limit(1);
+    const pinSetting = settingRows.find(
+      (row) => row.key === COUPLE_PIN_SETTING_KEY
+    );
+    const sessionVersionSetting = settingRows.find(
+      (row) => row.key === SESSION_VERSION_SETTING_KEY
+    );
+    const parsedSessionVersion = Number(sessionVersionSetting?.value);
+    const sessionVersion =
+      Number.isInteger(parsedSessionVersion) && parsedSessionVersion > 0
+        ? parsedSessionVersion
+        : 1;
 
-    let storedHash = existingPin?.value;
+    let storedHash = pinSetting?.value;
 
     // Em produção, a API de login NUNCA cria o PIN no primeiro acesso.
     if (!storedHash) {
@@ -152,19 +182,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const profile = isValidUuid(profileId)
-      ? (
-          await db
-            .select({
-              id: profiles.id,
-              name: profiles.name,
-              color: profiles.color,
-            })
-            .from(profiles)
-            .where(eq(profiles.id, profileId))
-            .limit(1)
-        )[0] ?? null
-      : null;
+    const profile = profileRows[0] ?? null;
 
     // Executa sempre a verificação em tempo constante mesmo quando o perfil é inválido,
     // evitando revelar por timing ou mensagem se o erro foi no perfil ou no PIN.
@@ -198,9 +216,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await resetPinRateLimit(clientIp);
+    if (rateLimit.hasTrackedRows) {
+      await resetPinRateLimit(clientIp);
+    }
 
-    const sessionVersion = await getCurrentSessionVersion();
     const token = await signSessionToken({
       profileId: profile.id,
       color: profile.color,

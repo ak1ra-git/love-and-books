@@ -17,6 +17,7 @@ export function AppHeader() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
+          prefetch={false}
           className="inline-flex min-h-11 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
           aria-label={`${APP_NAME} — Início`}
         >

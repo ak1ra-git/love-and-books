@@ -26,18 +26,24 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
   const previewItems = data.items.slice(0, 5);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="animate-cozy-in flex flex-col gap-6">
       {/* Saudação editorial */}
       <section>
         <h1 className="font-serif text-3xl font-semibold text-ink">
-          Olá, {profileName}! ♡
+          Olá, {profileName}! <span className="animate-cozy-heart text-primary">♡</span>
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
           Que tal descobrir ou avançar uma história hoje?
         </p>
 
         {/* Banner acolhedor com citação da marca */}
-        <div className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#35234B] to-[#7951A2] p-6 text-white shadow-cozy">
+        <div className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#35234B] to-[#7951A2] p-6 text-white shadow-cozy transition-transform duration-300 hover:-translate-y-0.5">
+          <span
+            aria-hidden="true"
+            className="animate-cozy-float pointer-events-none absolute top-4 right-5 text-lg text-accent/80 select-none"
+          >
+            ✦
+          </span>
           <p className="text-xs font-extrabold tracking-widest text-white/75 uppercase">
             {APP_NAME}
           </p>
@@ -60,10 +66,11 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
           { label: "Lendo agora", value: data.stats.reading, accent: false },
           { label: "Concluídos", value: data.stats.done, accent: true },
           { label: "Quero ler", value: data.stats.want, accent: false },
-        ].map((stat) => (
+        ].map((stat, idx) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-border bg-surface p-4 shadow-cozy"
+            style={{ animationDelay: `${idx * 55}ms` }}
+            className="animate-cozy-in rounded-2xl border border-border bg-surface p-4 shadow-cozy transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40"
           >
             <span
               className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
@@ -112,7 +119,7 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
             </div>
             <div className="h-3 w-full overflow-hidden rounded-full bg-bg">
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="animate-cozy-bar-x h-full rounded-full bg-accent transition-[width] duration-700 ease-out"
                 style={{ width: `${goalPercent}%` }}
               />
             </div>
@@ -162,7 +169,7 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
                   {partner.currentPercent !== null && (
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-primary-soft">
                       <div
-                        className="h-full rounded-full bg-primary"
+                        className="animate-cozy-bar-x h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
                         style={{ width: `${partner.currentPercent}%` }}
                       />
                     </div>
@@ -213,7 +220,7 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-            {previewItems.map((item) => {
+            {previewItems.map((item, idx) => {
               const percent = calculateProgressPercent(
                 item.currentProgress,
                 item.work.total
@@ -228,7 +235,8 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
                 <Link
                   key={item.id}
                   href={`/item/${item.id}`}
-                  className="group flex flex-col rounded-2xl border border-border bg-surface p-2.5 shadow-cozy transition-transform duration-200 hover:-translate-y-0.5"
+                  style={{ animationDelay: `${idx * 50}ms` }}
+                  className="animate-cozy-in group flex flex-col rounded-2xl border border-border bg-surface p-2.5 shadow-cozy transition-all duration-200 hover:-translate-y-1 hover:border-primary/40"
                 >
                   <WorkCover
                     title={item.work.title}
@@ -324,7 +332,7 @@ export function DashboardView({ profileName, data }: DashboardViewProps) {
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-primary-soft">
                       <div
-                        className="h-full rounded-full bg-primary"
+                        className="animate-cozy-bar-x h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
                         style={{ width: `${data.activeDuo.combinedPercent}%` }}
                       />
                     </div>

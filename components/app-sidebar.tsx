@@ -70,7 +70,7 @@ export function AppSidebar({ coupleNames }: AppSidebarProps) {
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-white">
             {first.slice(0, 1).toUpperCase()}
           </span>
-          <span className="text-sm text-primary" aria-hidden="true">
+          <span className="animate-cozy-heart text-sm text-primary" aria-hidden="true">
             ♥
           </span>
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-accent-ink">

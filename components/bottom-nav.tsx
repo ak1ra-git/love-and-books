@@ -47,7 +47,7 @@ export function BottomNav() {
         <div
           role="dialog"
           aria-label="Mais seções"
-          className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-3xl border border-border bg-surface p-3 shadow-cozy md:hidden"
+          className="animate-cozy-pop fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 rounded-3xl border border-border bg-surface p-3 shadow-cozy md:hidden"
         >
           <div className="grid grid-cols-2 gap-2">
             {MOBILE_MORE_ITEMS.map((item) => {

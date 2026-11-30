@@ -67,11 +67,11 @@ export function WorkCover({ title, author, type, coverUrl }: WorkCoverProps) {
           loading="lazy"
           unoptimized={!useNextOptimizer}
           onError={() => setFailedUrl(coverUrl)}
-          className="object-cover"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
         />
       ) : (
         <div
-          className={`flex h-full w-full flex-col justify-between bg-gradient-to-br ${pickGradient(title)} p-3.5 text-white`}
+          className={`flex h-full w-full flex-col justify-between bg-gradient-to-br ${pickGradient(title)} p-3.5 text-white transition-transform duration-300 ease-out group-hover:scale-[1.03]`}
         >
           <span className="self-start rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase backdrop-blur-xs">
             {WORK_TYPE_LABELS[type]}

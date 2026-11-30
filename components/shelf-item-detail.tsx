@@ -287,7 +287,7 @@ export function ShelfItemDetailView({
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="animate-cozy-in mx-auto flex max-w-3xl flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/estante"
@@ -359,7 +359,7 @@ export function ShelfItemDetailView({
               {percent !== null && (
                 <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-primary-soft">
                   <div
-                    className="h-full rounded-full bg-primary transition-all"
+                    className="animate-cozy-bar-x h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                     style={{ width: `${percent}%` }}
                   />
                 </div>
@@ -409,7 +409,7 @@ export function ShelfItemDetailView({
                   }
                   aria-label={`Avaliar com ${star} ${star === 1 ? "estrela" : "estrelas"}`}
                   aria-pressed={filled}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl transition-transform active:scale-90"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-150 hover:scale-110 active:scale-90"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -417,9 +417,9 @@ export function ShelfItemDetailView({
                     fill={filled ? "currentColor" : "none"}
                     stroke="currentColor"
                     strokeWidth={1.8}
-                    className={`h-6 w-6 ${
+                    className={`h-6 w-6 transition-all duration-200 ${
                       filled
-                        ? "text-accent drop-shadow-xs"
+                        ? "scale-110 text-accent drop-shadow-xs"
                         : "text-ink-muted/60"
                     }`}
                     aria-hidden="true"

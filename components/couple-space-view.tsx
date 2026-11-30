@@ -71,16 +71,22 @@ export function CoupleSpaceView({ data }: CoupleSpaceViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="animate-cozy-in flex flex-col gap-6">
       <section>
         <h1 className="font-serif text-3xl font-semibold text-ink">
-          Nosso espaço ♡
+          Nosso espaço <span className="animate-cozy-heart text-primary">♡</span>
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
           Duas estantes, uma história compartilhada.
         </p>
 
-        <div className="mt-4 rounded-3xl bg-gradient-to-br from-[#35234B] to-[#7951A2] p-6 text-white shadow-cozy">
+        <div className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#35234B] to-[#7951A2] p-6 text-white shadow-cozy transition-transform duration-300 hover:-translate-y-0.5">
+          <span
+            aria-hidden="true"
+            className="animate-cozy-float pointer-events-none absolute top-4 right-5 text-lg text-accent/80 select-none"
+          >
+            ✦
+          </span>
           <h2 className="font-serif text-2xl font-semibold md:text-3xl">
             {namesTitle}
           </h2>
@@ -112,10 +118,11 @@ export function CoupleSpaceView({ data }: CoupleSpaceViewProps) {
             value: data.stats.totalDone,
             accent: true,
           },
-        ].map((stat) => (
+        ].map((stat, idx) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-border bg-surface p-4 shadow-cozy"
+            style={{ animationDelay: `${idx * 55}ms` }}
+            className="animate-cozy-in rounded-2xl border border-border bg-surface p-4 shadow-cozy transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40"
           >
             <span
               className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${

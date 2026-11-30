@@ -19,7 +19,7 @@ const GLOBAL_LOCK_SECONDS = 60 * 60;
 const GLOBAL_KEY = "global";
 
 export type RateLimitStatus =
-  | { allowed: true }
+  | { allowed: true; hasTrackedRows: boolean }
   | { allowed: false; retryAfterSeconds: number };
 
 function buildIpKey(clientIp: string): string {
@@ -58,7 +58,7 @@ export async function checkPinRateLimit(
     return { allowed: false, retryAfterSeconds: maxRetrySeconds };
   }
 
-  return { allowed: true };
+  return { allowed: true, hasTrackedRows: rows.length > 0 };
 }
 
 async function incrementIpBucket(

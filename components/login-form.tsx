@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { APP_NAME } from "@/lib/constants";
 
@@ -25,7 +24,6 @@ export function LoginForm({
   hasPinConfigured,
   nextPath,
 }: LoginFormProps) {
-  const router = useRouter();
   const [selectedProfileId, setSelectedProfileId] = useState<string>(
     profiles[0]?.id ?? ""
   );
@@ -109,8 +107,9 @@ export function LoginForm({
 
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
-      router.replace(safeNext);
-      router.refresh();
+      // Navegação completa garante que o browser envie o novo cookie sem depender
+      // de prefetch pré-login nem competir com router.refresh().
+      window.location.replace(safeNext);
     } catch {
       setErrorMessage("Erro de rede ao tentar entrar. Tente novamente.");
       setIsSubmitting(false);

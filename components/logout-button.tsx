@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface LogoutButtonProps {
@@ -15,7 +14,6 @@ export function LogoutButton({
   profileName,
   profileColor,
 }: LogoutButtonProps) {
-  const router = useRouter();
   const [isLeaving, setIsLeaving] = useState(false);
 
   async function handleSwitchProfile() {
@@ -23,8 +21,7 @@ export function LogoutButton({
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.replace("/entrar");
-      router.refresh();
+      window.location.replace("/entrar");
     }
   }
 
